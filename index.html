@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en" manifest="offline.appcache">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="พยากรณ์">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#1a0716">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>เครื่องพยากรณ์ · Doomsday</title>
+<style>
+:root {
+  --bg1: #1a0716;
+  --bg2: #3a0d2a;
+  --velvet: #571a3f;
+  --panel: rgba(40, 10, 32, 0.92);
+  --gold: #e8c77a;
+  --rose: #f2a7c3;
+  --ink: #f8ecf2;
+  --muted: #c9a8bb;
+  --good: #8fe3b0;
+  --bad: #ff8a9a;
+  --line: rgba(232, 199, 122, 0.35);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--bg1);
+  background-image: -webkit-radial-gradient(50% 0%, circle, #4a1236 0%, #2a0a22 45%, #14050f 100%);
+  background-image: radial-gradient(circle at 50% 0%, #4a1236 0%, #2a0a22 45%, #14050f 100%);
+  color: var(--ink);
+  font-family: -apple-system, "Helvetica Neue", "Thonburi", Helvetica, Arial, sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-text-size-adjust: 100%;
+}
+.app {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  padding-top: 8px; padding-top: env(safe-area-inset-top);
+  padding-bottom: 8px; padding-bottom: env(safe-area-inset-bottom);
+  max-width: 480px; margin: 0 auto;
+}
+.top {
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  padding: 10px 12px 6px 12px;
+  -webkit-flex-shrink: 0; flex-shrink: 0;
+}
+.brand {
+  -webkit-flex: 1; flex: 1;
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--gold);
+  font-size: 17px; letter-spacing: 0.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.brand small { color: var(--muted); font-size: 12px; margin-left: 4px; font-family: -apple-system, Helvetica, sans-serif; }
+.iconbtn {
+  width: 40px; height: 40px; margin-left: 6px;
+  border-radius: 12px; border: 1px solid var(--line);
+  background: rgba(87, 26, 63, 0.55); color: var(--ink);
+  font-size: 18px; line-height: 38px; text-align: center; padding: 0;
+  touch-action: manipulation;
+}
+.streakbar {
+  display: -webkit-flex; display: flex;
+  padding: 0 12px; -webkit-flex-shrink: 0; flex-shrink: 0;
+}
+.pill {
+  -webkit-flex: 1; flex: 1; margin: 0 3px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: rgba(58, 13, 42, 0.6);
+  padding: 6px 4px; text-align: center;
+}
+.pill b { display: block; font-size: 20px; color: var(--ink); }
+.pill span { font-size: 11px; color: var(--muted); }
+.pill.hot b { color: #ffb36b; }
+.stage {
+  -webkit-flex: 1; flex: 1;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 10px 14px 4px 14px;
+}
+.card {
+  position: relative;
+  border: 1px solid var(--line); border-radius: 22px;
+  background: -webkit-linear-gradient(top, rgba(87,26,63,0.85), rgba(42,10,34,0.9));
+  background: linear-gradient(180deg, rgba(87,26,63,0.85), rgba(42,10,34,0.9));
+  box-shadow: 0 8px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+  padding: 18px 12px 14px 12px; text-align: center;
+}
+.card:before, .card:after {
+  content: "🦇"; position: absolute; top: 8px; font-size: 16px; opacity: 0.7;
+}
+.card:before { left: 12px; -webkit-transform: scaleX(-1); transform: scaleX(-1); }
+.card:after { right: 12px; }
+.date-day { font-family: Georgia, "Times New Roman", serif; font-size: 64px; line-height: 1; color: var(--ink); }
+.date-month { font-family: Georgia, "Times New Roman", serif; font-size: 26px; color: var(--rose); margin-top: 4px; }
+.date-year { font-family: Georgia, "Times New Roman", serif; font-size: 40px; color: var(--gold); margin-top: 2px; letter-spacing: 2px; }
+.timer { font-size: 13px; color: var(--muted); margin-top: 8px; height: 16px; font-variant-numeric: tabular-nums; }
+.verdict { min-height: 26px; margin-top: 10px; text-align: center; font-size: 17px; }
+.verdict.good { color: var(--good); }
+.verdict.bad { color: var(--bad); }
+.pop { -webkit-animation: pop 0.35s ease-out; animation: pop 0.35s ease-out; }
+@-webkit-keyframes pop { 0% { -webkit-transform: scale(0.96); } 60% { -webkit-transform: scale(1.03); } 100% { -webkit-transform: scale(1); } }
+@keyframes pop { 0% { transform: scale(0.96); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.shake { -webkit-animation: shake 0.35s; animation: shake 0.35s; }
+@-webkit-keyframes shake { 0%,100% { -webkit-transform: translateX(0); } 25% { -webkit-transform: translateX(-6px); } 75% { -webkit-transform: translateX(6px); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.steps {
+  margin-top: 10px; border: 1px solid var(--line); border-radius: 16px;
+  background: rgba(20, 5, 15, 0.6); padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.steps h3 { margin: 0 0 6px 0; font-family: Georgia, serif; color: var(--gold); font-size: 15px; font-weight: normal; }
+.step { padding: 6px 0; border-top: 1px dashed rgba(232,199,122,0.2); }
+.step:first-of-type { border-top: 0; }
+.step .k { color: var(--rose); font-weight: 600; }
+.step .m { color: var(--muted); font-size: 12.5px; }
+.step .v { color: var(--gold); font-weight: 700; }
+.keys {
+  -webkit-flex-shrink: 0; flex-shrink: 0;
+  display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; grid-gap: 8px;
+  padding: 8px 12px 6px 12px;
+}
+.key {
+  height: 62px; border-radius: 16px; border: 1px solid var(--line);
+  background: -webkit-linear-gradient(top, #6b2350, #43112f);
+  background: linear-gradient(180deg, #6b2350, #43112f);
+  color: var(--ink); font-size: 26px; font-family: Georgia, serif;
+  padding: 0; touch-action: manipulation;
+  box-shadow: 0 3px 0 #22071a;
+}
+.key small { display: block; font-size: 11px; font-family: -apple-system, Helvetica, sans-serif; color: var(--muted); margin-top: 1px; }
+.key:active { -webkit-transform: translateY(2px); transform: translateY(2px); box-shadow: 0 1px 0 #22071a; }
+.key.next { background: -webkit-linear-gradient(top, #8a6a2c, #5b431a); background: linear-gradient(180deg, #8a6a2c, #5b431a); color: #fff6dd; font-size: 20px; }
+.key.right { background: #2e6b4c; }
+.key.wrong { background: #7a2234; }
+.key[disabled] { opacity: 0.55; }
+.key.next[disabled] { opacity: 0.35; }
+.overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: rgba(10, 2, 8, 0.75); display: none;
+}
+.overlay.show { display: block; }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%;
+  max-width: 480px; margin: 0 auto;
+  background: var(--panel); border-top: 1px solid var(--line);
+  border-radius: 22px 22px 0 0;
+  padding: 14px 16px 24px 16px; padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.sheet h2 { margin: 2px 0 12px 0; font-family: Georgia, serif; color: var(--gold); font-weight: normal; font-size: 22px; }
+.sheet .close { float: right; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 8px; margin-bottom: 12px; }
+.stat { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; background: rgba(87,26,63,0.4); }
+.stat b { display: block; font-size: 22px; }
+.stat span { font-size: 12px; color: var(--muted); }
+.row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 10px 0; border-top: 1px solid rgba(232,199,122,0.15); }
+.row .lbl { -webkit-flex: 1; flex: 1; font-size: 15px; }
+.row .lbl small { display: block; color: var(--muted); font-size: 12px; }
+.seg { display: -webkit-flex; display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--ink); padding: 8px 9px; font-size: 13px; touch-action: manipulation; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--velvet); color: var(--gold); }
+.tog { width: 56px; height: 32px; border-radius: 16px; border: 1px solid var(--line); background: #2a0a22; position: relative; padding: 0; touch-action: manipulation; }
+.tog:after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 12px; background: var(--muted); -webkit-transition: left 0.15s; transition: left 0.15s; }
+.tog.on { background: var(--velvet); }
+.tog.on:after { left: 27px; background: var(--gold); }
+.danger { width: 100%; margin-top: 14px; padding: 12px; border-radius: 14px; border: 1px solid var(--bad); background: transparent; color: var(--bad); font-size: 15px; touch-action: manipulation; }
+.hist { font-size: 13px; }
+.hist div { padding: 5px 0; border-top: 1px dashed rgba(232,199,122,0.15); }
+.hist .ok { color: var(--good); }
+.hist .no { color: var(--bad); }
+.note { color: var(--muted); font-size: 12px; margin-top: 12px; line-height: 1.5; }
+.bat { position: absolute; font-size: 18px; opacity: 0.25; pointer-events: none; z-index: 0; -webkit-animation: drift 14s ease-in-out infinite; animation: drift 14s ease-in-out infinite; }
+@-webkit-keyframes drift { 0%,100% { -webkit-transform: translate(0,0); } 50% { -webkit-transform: translate(24px,-14px); } }
+@keyframes drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(24px,-14px); } }
+@media (prefers-reduced-motion: reduce) { .bat, .pop, .shake { -webkit-animation: none; animation: none; } }
+@media (max-height: 540px) {
+  .date-day { font-size: 50px; } .date-year { font-size: 32px; } .date-month { font-size: 22px; }
+  .key { height: 54px; }
+}
+</style>
+</head>
+<body>
+<div class="bat" style="top:14%;left:6%;">🦇</div>
+<div class="bat" style="top:40%;right:8%;-webkit-animation-delay:-5s;animation-delay:-5s;">🦇</div>
+<div class="bat" style="top:66%;left:42%;-webkit-animation-delay:-9s;animation-delay:-9s;">🦇</div>
+
+<div class="app" id="app">
+  <div class="top">
+    <div class="brand">👑 เครื่องพยากรณ์<small>Doomsday</small></div>
+    <button class="iconbtn" id="btnStats" aria-label="Stats">📜</button>
+    <button class="iconbtn" id="btnSettings" aria-label="Settings">🕯️</button>
+  </div>
+  <div class="streakbar">
+    <div class="pill hot"><b id="sStreak">0</b><span>🔥 streak</span></div>
+    <div class="pill"><b id="sBest">0</b><span>👑 best</span></div>
+    <div class="pill"><b id="sAcc">–</b><span>🎯 accuracy</span></div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="card" id="card">
+      <div class="date-day" id="dDay">–</div>
+      <div class="date-month" id="dMonth">&nbsp;</div>
+      <div class="date-year" id="dYear">&nbsp;</div>
+      <div class="timer" id="timer"></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div id="steps"></div>
+  </div>
+  <div class="keys" id="keys"></div>
+</div>
+
+<div class="overlay" id="ovStats"><div class="sheet" id="sheetStats"></div></div>
+<div class="overlay" id="ovSettings"><div class="sheet" id="sheetSettings"></div></div>
+
+<script id="core">
+/* Doomsday core: pure functions, ES5 only (Safari 12 safe). */
+var DD = (function () {
+  var CENTURY = { 18: 5, 19: 3, 20: 2, 21: 0 };
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+    'August', 'September', 'October', 'November', 'December'];
+  var ANCHOR = [0, 3, 28, 14, 4, 9, 6, 11, 8, 5, 10, 7, 12];
+  var ANCHOR_NOTE = ['', '1/3 (leap 1/4)', '2/28 (leap 2/29)', '3/14 Pi day', '4/4', '5/9 9-to-5', '6/6',
+    '7/11 7-Eleven', '8/8', '9/5 9-to-5', '10/10', '11/7 7-Eleven', '12/12'];
+
+  function mod7(n) { return ((n % 7) + 7) % 7; }
+  function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function daysIn(y, m) {
+    return [31, isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  }
+  function anchor(y, m) {
+    if (m === 1) { return isLeap(y) ? 4 : 3; }
+    if (m === 2) { return isLeap(y) ? 29 : 28; }
+    return ANCHOR[m];
+  }
+  function solve(y, m, d) {
+    var c = Math.floor(y / 100);
+    var yy = y % 100;
+    var cc = CENTURY[c];
+    var sub = Math.floor(yy / 28) * 28;
+    var r = yy - sub;
+    var q = Math.floor(r / 4);
+    var yearCode = mod7(r + q);
+    var doom = mod7(cc + yearCode);
+    var a = anchor(y, m);
+    var diff = d - a;
+    var shift = mod7(diff);
+    var answer = mod7(doom + diff);
+    return {
+      y: y, m: m, d: d, yy: yy, century: c * 100, centuryCode: cc,
+      sub: sub, r: r, q: q, yearCode: yearCode, doom: doom,
+      leap: isLeap(y), anchorDay: a, diff: diff, shift: shift, answer: answer
+    };
+  }
+  function randomDate(minY, maxY, rnd) {
+    rnd = rnd || Math.random;
+    var y = minY + Math.floor(rnd() * (maxY - minY + 1));
+    var m = 1 + Math.floor(rnd() * 12);
+    var d = 1 + Math.floor(rnd() * daysIn(y, m));
+    return { y: y, m: m, d: d };
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  /* Plain-text breakdown lines, used by the UI and by the tests. */
+  function explain(s) {
+    var lines = [];
+    var yy2 = pad2(s.yy);
+    var yc;
+    if (s.sub > 0) {
+      yc = yy2 + ' − ' + s.sub + ' = ' + s.r + ', then ' + s.r + ' + ⌊' + s.r + '÷4⌋ = ' + s.r + ' + ' + s.q + ' = ' + (s.r + s.q);
+    } else {
+      yc = yy2 + ' + ⌊' + s.yy + '÷4⌋ = ' + s.r + ' + ' + s.q + ' = ' + (s.r + s.q);
+    }
+    if (s.r + s.q >= 7) { yc += ', mod 7 = ' + s.yearCode; }
+    lines.push({ k: '1. Year code', t: yc, v: s.yearCode });
+    lines.push({ k: '2. Century code', t: s.century + 's → ' + s.centuryCode, v: s.centuryCode });
+    var dz = s.centuryCode + ' + ' + s.yearCode + ' = ' + (s.centuryCode + s.yearCode);
+    if (s.centuryCode + s.yearCode >= 7) { dz += ', mod 7 = ' + s.doom; }
+    lines.push({ k: '3. Doomsday ' + s.y, t: dz + ' → ' + DAYS[s.doom], v: s.doom });
+    var an = MONTHS[s.m - 1] + ': ' + s.m + '/' + s.anchorDay;
+    if (s.m <= 2) { an += s.leap ? ' (' + s.y + ' is a leap year)' : ' (' + s.y + ' is not a leap year)'; }
+    lines.push({ k: '4. Anchor', t: an + ' is a ' + DAYS[s.doom], v: s.m + '/' + s.anchorDay });
+    var cnt = s.d + ' − ' + s.anchorDay + ' = ' + (s.diff > 0 ? '+' : s.diff < 0 ? '−' : '') + Math.abs(s.diff) + ' days';
+    if (s.diff !== s.shift) { cnt += ' ≡ +' + s.shift + ' (mod 7)'; }
+    cnt += ', so ' + s.doom + ' + ' + s.shift + ' = ' + (s.doom + s.shift);
+    if (s.doom + s.shift >= 7) { cnt += ', mod 7 = ' + s.answer; }
+    lines.push({ k: '5. Count', t: cnt + ' → ' + DAYS[s.answer], v: s.answer });
+    return lines;
+  }
+  return {
+    DAYS: DAYS, SHORT: SHORT, MONTHS: MONTHS, ANCHOR_NOTE: ANCHOR_NOTE,
+    mod7: mod7, isLeap: isLeap, daysIn: daysIn, anchor: anchor,
+    solve: solve, randomDate: randomDate, explain: explain
+  };
+})();
+</script>
+
+<script id="ui">
+(function () {
+  'use strict';
+  var KEY = 'ddoracle.v1';
+  var RANGES = { a: [2000, 2099, '2000s'], b: [1900, 2099, '1900–2099'], c: [1800, 2199, '1800–2199'] };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function todayStr() {
+    var t = new Date();
+    return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate();
+  }
+  function dayIndex(str) {
+    var p = str.split('-');
+    return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
+  }
+
+  function freshState() {
+    return {
+      settings: { range: 'b', names: true, timer: true, autoNext: true },
+      stats: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0, fastest: 0,
+        missMonth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], missCent: {},
+        days: 0, dayStreak: 0, lastDay: '' },
+      hist: []
+    };
+  }
+  var memStore = null;
+  function load() {
+    var s = null;
+    try { s = JSON.parse(window.localStorage.getItem(KEY)); } catch (e) { s = memStore; }
+    var f = freshState();
+    if (!s || typeof s !== 'object') { return f; }
+    var k;
+    s.settings = s.settings || {}; s.stats = s.stats || {};
+    for (k in f.settings) { if (!(k in s.settings)) { s.settings[k] = f.settings[k]; } }
+    for (k in f.stats) { if (!(k in s.stats)) { s.stats[k] = f.stats[k]; } }
+    if (!s.hist || !s.hist.length) { s.hist = []; }
+    return s;
+  }
+  function save() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { memStore = JSON.parse(JSON.stringify(S)); }
+  }
+
+  var S = load();
+  var cur = null, startT = 0, answered = false, tick = null, nextTimer = null, resetArmed = false;
+
+  function buildKeys() {
+    var order = [0, 1, 2, 3, 4, 5, 6];
+    var html = '';
+    for (var i = 0; i < order.length; i++) {
+      var n = order[i];
+      html += '<button class="key" data-n="' + n + '">' + n +
+        (S.settings.names ? '<small>' + DD.SHORT[n] + '</small>' : '') + '</button>';
+    }
+    html += '<button class="key next" id="kNext" disabled>➜<small>next</small></button>';
+    $('keys').innerHTML = html;
+  }
+
+  function renderTop() {
+    var st = S.stats;
+    $('sStreak').textContent = st.streak;
+    $('sBest').textContent = st.best;
+    $('sAcc').textContent = st.total ? Math.round(100 * st.correct / st.total) + '%' : '–';
+  }
+
+  function fmt(ms) { return (ms / 1000).toFixed(1) + 's'; }
+
+  function newQuestion() {
+    clearTimeout(nextTimer);
+    var r = RANGES[S.settings.range] || RANGES.b;
+    var dt = DD.randomDate(r[0], r[1]);
+    cur = DD.solve(dt.y, dt.m, dt.d);
+    answered = false;
+    $('dDay').textContent = cur.d;
+    $('dMonth').textContent = DD.MONTHS[cur.m - 1];
+    $('dYear').textContent = cur.y;
+    $('verdict').className = 'verdict';
+    $('verdict').innerHTML = '';
+    $('steps').innerHTML = '';
+    var keys = $('keys').getElementsByTagName('button');
+    for (var i = 0; i < keys.length; i++) {
+      keys[i].className = keys[i].id === 'kNext' ? 'key next' : 'key';
+      keys[i].disabled = keys[i].id === 'kNext';
+    }
+    var card = $('card');
+    card.className = 'card';
+    void card.offsetWidth;
+    card.className = 'card pop';
+    startT = Date.now();
+    clearInterval(tick);
+    $('timer').textContent = '';
+    if (S.settings.timer) {
+      tick = setInterval(function () { $('timer').textContent = '⏱ ' + fmt(Date.now() - startT); }, 100);
+    }
+    $('stage').scrollTop = 0;
+  }
+
+  function markDay() {
+    var st = S.stats, t = todayStr();
+    if (st.lastDay === t) { return; }
+    if (st.lastDay && dayIndex(t) - dayIndex(st.lastDay) === 1) { st.dayStreak += 1; } else { st.dayStreak = 1; }
+    st.days += 1;
+    st.lastDay = t;
+  }
+
+  function answer(n) {
+    if (answered || !cur) { return; }
+    if (n === 7) { n = 0; }
+    answered = true;
+    clearInterval(tick);
+    var ms = Date.now() - startT;
+    var ok = n === cur.answer;
+    var st = S.stats;
+    markDay();
+    st.total += 1;
+    if (ok) {
+      st.correct += 1; st.streak += 1;
+      if (st.streak > st.best) { st.best = st.streak; }
+      st.timeSum += ms; st.timeN += 1;
+      if (!st.fastest || ms < st.fastest) { st.fastest = ms; }
+    } else {
+      st.streak = 0;
+      st.missMonth[cur.m - 1] += 1;
+      st.missCent[cur.century] = (st.missCent[cur.century] || 0) + 1;
+    }
+    S.hist.unshift({ y: cur.y, m: cur.m, d: cur.d, a: n, c: cur.answer, t: ms });
+    if (S.hist.length > 30) { S.hist.length = 30; }
+    save();
+    renderTop();
+
+    var keys = $('keys').getElementsByTagName('button');
+    for (var i = 0; i < keys.length; i++) {
+      var b = keys[i];
+      if (b.id === 'kNext') { b.disabled = false; continue; }
+      b.disabled = true;
+      var bn = +b.getAttribute('data-n');
+      if (bn === cur.answer) { b.className = 'key right'; } else if (bn === n) { b.className = 'key wrong'; }
+    }
+    $('timer').textContent = S.settings.timer ? '⏱ ' + fmt(ms) : '';
+    var v = $('verdict');
+    if (ok) {
+      v.className = 'verdict good pop';
+      v.innerHTML = '✨ ' + DD.DAYS[cur.answer] + ' · 🔥 ' + st.streak;
+      if (S.settings.autoNext) { nextTimer = setTimeout(newQuestion, 900); }
+    } else {
+      v.className = 'verdict bad shake';
+      v.innerHTML = '🥀 It was <b>' + cur.answer + ' ' + DD.DAYS[cur.answer] + '</b>, not ' + n + ' ' + DD.SHORT[n];
+      showSteps();
+    }
+  }
+
+  function showSteps() {
+    var lines = DD.explain(cur);
+    var h = '<div class="steps"><h3>🕯️ How the oracle sees it</h3>';
+    for (var i = 0; i < lines.length; i++) {
+      h += '<div class="step"><span class="k">' + esc(lines[i].k) + '</span><br>' + esc(lines[i].t) + '</div>';
+    }
+    h += '<div class="step m">Anchors: ' + esc(DD.ANCHOR_NOTE.slice(1).join(' · ')) + '</div></div>';
+    $('steps').innerHTML = h;
+  }
+
+  function openSheet(which) {
+    if (which === 'stats') { renderStats(); $('ovStats').className = 'overlay show'; }
+    else { resetArmed = false; renderSettings(); $('ovSettings').className = 'overlay show'; }
+  }
+  function closeSheets() {
+    $('ovStats').className = 'overlay';
+    $('ovSettings').className = 'overlay';
+  }
+
+  function renderStats() {
+    var st = S.stats;
+    var avg = st.timeN ? fmt(st.timeSum / st.timeN) : '–';
+    var worstM = -1, wv = 0, i;
+    for (i = 0; i < 12; i++) { if (st.missMonth[i] > wv) { wv = st.missMonth[i]; worstM = i; } }
+    var worstC = '', cv = 0, c;
+    for (c in st.missCent) { if (st.missCent[c] > cv) { cv = st.missCent[c]; worstC = c + 's'; } }
+    var h = '<button class="iconbtn close" data-close="1">✕</button><h2>📜 Your stats</h2>';
+    h += '<div class="grid2">' +
+      '<div class="stat"><b>' + st.total + '</b><span>dates answered</span></div>' +
+      '<div class="stat"><b>' + (st.total ? Math.round(100 * st.correct / st.total) + '%' : '–') + '</b><span>accuracy (' + st.correct + ' right)</span></div>' +
+      '<div class="stat"><b>🔥 ' + st.streak + '</b><span>current streak</span></div>' +
+      '<div class="stat"><b>👑 ' + st.best + '</b><span>best streak</span></div>' +
+      '<div class="stat"><b>' + avg + '</b><span>avg time (right answers)</span></div>' +
+      '<div class="stat"><b>' + (st.fastest ? fmt(st.fastest) : '–') + '</b><span>fastest</span></div>' +
+      '<div class="stat"><b>🗓️ ' + st.dayStreak + '</b><span>days in a row</span></div>' +
+      '<div class="stat"><b>' + st.days + '</b><span>days practised</span></div>' +
+      '</div>';
+    if (worstM >= 0 || worstC) {
+      h += '<div class="note" style="margin-top:0;margin-bottom:10px;">Most missed: ' +
+        (worstM >= 0 ? DD.MONTHS[worstM] + ' (' + wv + ')' : '') +
+        (worstC ? (worstM >= 0 ? ' · ' : '') + 'the ' + worstC + ' (' + cv + ')' : '') + '</div>';
+    }
+    h += '<div class="hist"><b style="color:var(--gold)">Last answers</b>';
+    if (!S.hist.length) { h += '<div>Nothing yet. Go read some fates 🔮</div>'; }
+    for (i = 0; i < S.hist.length && i < 15; i++) {
+      var x = S.hist[i];
+      var ok = (x.a % 7) === x.c;
+      h += '<div class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ ' : '✗ ') + x.d + ' ' + DD.MONTHS[x.m - 1].slice(0, 3) + ' ' + x.y +
+        ' → ' + DD.SHORT[x.c] + (ok ? '' : ' (you: ' + DD.SHORT[x.a % 7] + ')') + ' · ' + fmt(x.t) + '</div>';
+    }
+    h += '</div>';
+    $('sheetStats').innerHTML = h;
+  }
+
+  function seg(name, opts, val) {
+    var h = '<div class="seg">';
+    for (var i = 0; i < opts.length; i++) {
+      h += '<button data-set="' + name + '" data-val="' + opts[i][0] + '" class="' + (opts[i][0] === val ? 'on' : '') + '">' + opts[i][1] + '</button>';
+    }
+    return h + '</div>';
+  }
+  function tog(name, on) {
+    return '<button class="tog' + (on ? ' on' : '') + '" data-tog="' + name + '" aria-label="' + name + '"></button>';
+  }
+  function renderSettings() {
+    var s = S.settings;
+    var h = '<button class="iconbtn close" data-close="1">✕</button><h2>🕯️ Settings</h2>';
+    h += '<div class="row" style="display:block;"><div class="lbl" style="margin-bottom:8px;">Years<small>which dates the oracle picks</small></div>' +
+      seg('range', [['a', RANGES.a[2]], ['b', RANGES.b[2]], ['c', RANGES.c[2]]], s.range) + '</div>';
+    h += '<div class="row"><div class="lbl">Day names on keys<small>turn off once 0–6 is in your head</small></div>' + tog('names', s.names) + '</div>';
+    h += '<div class="row"><div class="lbl">Timer<small>shows seconds per date</small></div>' + tog('timer', s.timer) + '</div>';
+    h += '<div class="row"><div class="lbl">Auto next<small>jump to a new date after a right answer</small></div>' + tog('autoNext', s.autoNext) + '</div>';
+    h += '<button class="danger" id="btnReset">' + (resetArmed ? 'Tap again to wipe all stats' : 'Reset stats') + '</button>';
+    h += '<div class="note">Keys: 0 Sun · 1 Mon · 2 Tue · 3 Wed · 4 Thu · 5 Fri · 6 Sat (7 also counts as Sunday). ' +
+      'Century codes: 1800s 5 · 1900s 3 · 2000s 2 · 2100s 0. Stats stay on this phone only.</div>';
+    $('sheetSettings').innerHTML = h;
+  }
+
+  function onSheetClick(e) {
+    var t = e.target;
+    while (t && t !== this && !t.getAttribute('data-close') && !t.getAttribute('data-set') && !t.getAttribute('data-tog') && t.id !== 'btnReset') { t = t.parentNode; }
+    if (!t || t === this) { return; }
+    if (t.getAttribute('data-close')) { closeSheets(); return; }
+    if (t.getAttribute('data-set')) {
+      S.settings[t.getAttribute('data-set')] = t.getAttribute('data-val');
+      save(); renderSettings(); newQuestion(); return;
+    }
+    if (t.getAttribute('data-tog')) {
+      var k = t.getAttribute('data-tog');
+      S.settings[k] = !S.settings[k];
+      save(); renderSettings();
+      if (k === 'names') { buildKeys(); newQuestion(); }
+      if (k === 'timer' && !answered) { newQuestion(); }
+      return;
+    }
+    if (t.id === 'btnReset') {
+      if (!resetArmed) { resetArmed = true; renderSettings(); return; }
+      var keep = S.settings;
+      S = freshState(); S.settings = keep; resetArmed = false;
+      save(); renderTop(); renderSettings(); newQuestion();
+    }
+  }
+
+  function bind() {
+    $('keys').addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== this && t.tagName !== 'BUTTON') { t = t.parentNode; }
+      if (!t || t === this || t.disabled) { return; }
+      if (t.id === 'kNext') { newQuestion(); return; }
+      answer(+t.getAttribute('data-n'));
+    });
+    $('btnStats').addEventListener('click', function () { openSheet('stats'); });
+    $('btnSettings').addEventListener('click', function () { openSheet('settings'); });
+    $('sheetStats').addEventListener('click', onSheetClick);
+    $('sheetSettings').addEventListener('click', onSheetClick);
+    $('ovStats').addEventListener('click', function (e) { if (e.target === this) { closeSheets(); } });
+    $('ovSettings').addEventListener('click', function (e) { if (e.target === this) { closeSheets(); } });
+    document.addEventListener('keydown', function (e) {
+      var k = e.key || String.fromCharCode(e.keyCode);
+      if (/^[0-7]$/.test(k)) { if (!answered) { answer(+k); } e.preventDefault(); return; }
+      if (k === 'Enter' || k === ' ' || k === 'Spacebar') { if (answered) { newQuestion(); } e.preventDefault(); return; }
+      if (k === 'Escape' || k === 'Esc') { closeSheets(); }
+    });
+    /* stop iOS rubber-band scrolling of the whole page outside the scrollable areas */
+    document.addEventListener('touchmove', function (e) {
+      var t = e.target;
+      while (t && t !== document.body) {
+        if (t.id === 'stage' || (t.className && String(t.className).indexOf('sheet') >= 0)) { return; }
+        t = t.parentNode;
+      }
+      e.preventDefault();
+    }, { passive: false });
+  }
+
+  function offline() {
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+    var ac = window.applicationCache;
+    if (ac && ac.addEventListener) {
+      ac.addEventListener('updateready', function () {
+        try { ac.swapCache(); } catch (e) {}
+        window.location.reload();
+      });
+    }
+  }
+
+  buildKeys();
+  bind();
+  renderTop();
+  newQuestion();
+  offline();
+
+  window.__oracle = { answer: answer, next: newQuestion, state: function () { return S; }, current: function () { return cur; } };
+})();
+</script>
+</body>
+</html>
