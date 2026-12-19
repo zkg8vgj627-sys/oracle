@@ -1,0 +1,9 @@
+CACHE MANIFEST
+# pi-v1 (change this line after editing index.html so phones pick up the new version)
+
+CACHE:
+index.html
+apple-touch-icon.png
+
+NETWORK:
+*

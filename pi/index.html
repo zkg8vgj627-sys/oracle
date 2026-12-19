@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en" manifest="offline.appcache">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="ท่องพาย">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#1a0716">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>ท่องพาย · π</title>
+<style>
+:root {
+  --bg1: #1a0716;
+  --bg2: #3a0d2a;
+  --velvet: #571a3f;
+  --panel: rgba(40, 10, 32, 0.92);
+  --gold: #e8c77a;
+  --rose: #f2a7c3;
+  --ink: #f8ecf2;
+  --muted: #c9a8bb;
+  --good: #8fe3b0;
+  --bad: #ff8a9a;
+  --line: rgba(232, 199, 122, 0.35);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--bg1);
+  background-image: -webkit-radial-gradient(50% 0%, circle, #4a1236 0%, #2a0a22 45%, #14050f 100%);
+  background-image: radial-gradient(circle at 50% 0%, #4a1236 0%, #2a0a22 45%, #14050f 100%);
+  color: var(--ink);
+  font-family: -apple-system, "Helvetica Neue", "Thonburi", Helvetica, Arial, sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-text-size-adjust: 100%;
+}
+.app {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  padding-top: 8px; padding-top: env(safe-area-inset-top);
+  padding-bottom: 8px; padding-bottom: env(safe-area-inset-bottom);
+  max-width: 480px; margin: 0 auto;
+}
+.top {
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  padding: 10px 12px 6px 12px;
+  -webkit-flex-shrink: 0; flex-shrink: 0;
+}
+.brand {
+  -webkit-flex: 1; flex: 1;
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--gold);
+  font-size: 17px; letter-spacing: 0.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.brand small { color: var(--muted); font-size: 12px; margin-left: 4px; font-family: -apple-system, Helvetica, sans-serif; }
+.iconbtn {
+  width: 40px; height: 40px; margin-left: 6px;
+  border-radius: 12px; border: 1px solid var(--line);
+  background: rgba(87, 26, 63, 0.55); color: var(--ink);
+  font-size: 18px; line-height: 38px; text-align: center; padding: 0;
+  touch-action: manipulation;
+}
+.streakbar {
+  display: -webkit-flex; display: flex;
+  padding: 0 12px; -webkit-flex-shrink: 0; flex-shrink: 0;
+}
+.pill {
+  -webkit-flex: 1; flex: 1; margin: 0 3px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: rgba(58, 13, 42, 0.6);
+  padding: 6px 4px; text-align: center;
+}
+.pill b { display: block; font-size: 20px; color: var(--ink); }
+.pill span { font-size: 11px; color: var(--muted); }
+.pill.hot b { color: #ffb36b; }
+.stage {
+  -webkit-flex: 1; flex: 1;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 10px 14px 4px 14px;
+}
+.card {
+  position: relative;
+  border: 1px solid var(--line); border-radius: 22px;
+  background: -webkit-linear-gradient(top, rgba(87,26,63,0.85), rgba(42,10,34,0.9));
+  background: linear-gradient(180deg, rgba(87,26,63,0.85), rgba(42,10,34,0.9));
+  box-shadow: 0 8px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+  padding: 18px 12px 14px 12px; text-align: center;
+}
+.card:before, .card:after {
+  content: "🦇"; position: absolute; top: 8px; font-size: 16px; opacity: 0.7;
+}
+.card:before { left: 12px; -webkit-transform: scaleX(-1); transform: scaleX(-1); }
+.card:after { right: 12px; }
+.date-day { font-family: Georgia, "Times New Roman", serif; font-size: 64px; line-height: 1; color: var(--ink); }
+.date-month { font-family: Georgia, "Times New Roman", serif; font-size: 26px; color: var(--rose); margin-top: 4px; }
+.date-year { font-family: Georgia, "Times New Roman", serif; font-size: 40px; color: var(--gold); margin-top: 2px; letter-spacing: 2px; }
+.timer { font-size: 13px; color: var(--muted); margin-top: 8px; height: 16px; font-variant-numeric: tabular-nums; }
+.verdict { min-height: 26px; margin-top: 10px; text-align: center; font-size: 17px; }
+.verdict.good { color: var(--good); }
+.verdict.bad { color: var(--bad); }
+.pop { -webkit-animation: pop 0.35s ease-out; animation: pop 0.35s ease-out; }
+@-webkit-keyframes pop { 0% { -webkit-transform: scale(0.96); } 60% { -webkit-transform: scale(1.03); } 100% { -webkit-transform: scale(1); } }
+@keyframes pop { 0% { transform: scale(0.96); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.shake { -webkit-animation: shake 0.35s; animation: shake 0.35s; }
+@-webkit-keyframes shake { 0%,100% { -webkit-transform: translateX(0); } 25% { -webkit-transform: translateX(-6px); } 75% { -webkit-transform: translateX(6px); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.steps {
+  margin-top: 10px; border: 1px solid var(--line); border-radius: 16px;
+  background: rgba(20, 5, 15, 0.6); padding: 10px 12px; font-size: 14px; line-height: 1.45;
+}
+.steps h3 { margin: 0 0 6px 0; font-family: Georgia, serif; color: var(--gold); font-size: 15px; font-weight: normal; }
+.step { padding: 6px 0; border-top: 1px dashed rgba(232,199,122,0.2); }
+.step:first-of-type { border-top: 0; }
+.step .k { color: var(--rose); font-weight: 600; }
+.step .m { color: var(--muted); font-size: 12.5px; }
+.step .v { color: var(--gold); font-weight: 700; }
+.keys {
+  -webkit-flex-shrink: 0; flex-shrink: 0;
+  display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; grid-gap: 8px;
+  padding: 8px 12px 6px 12px;
+}
+.key {
+  height: 62px; border-radius: 16px; border: 1px solid var(--line);
+  background: -webkit-linear-gradient(top, #6b2350, #43112f);
+  background: linear-gradient(180deg, #6b2350, #43112f);
+  color: var(--ink); font-size: 26px; font-family: Georgia, serif;
+  padding: 0; touch-action: manipulation;
+  box-shadow: 0 3px 0 #22071a;
+}
+.key small { display: block; font-size: 11px; font-family: -apple-system, Helvetica, sans-serif; color: var(--muted); margin-top: 1px; }
+.key:active { -webkit-transform: translateY(2px); transform: translateY(2px); box-shadow: 0 1px 0 #22071a; }
+.key.next { background: -webkit-linear-gradient(top, #8a6a2c, #5b431a); background: linear-gradient(180deg, #8a6a2c, #5b431a); color: #fff6dd; font-size: 20px; }
+.key.right { background: #2e6b4c; }
+.key.wrong { background: #7a2234; }
+.key[disabled] { opacity: 0.55; }
+.key.next[disabled] { opacity: 0.35; }
+.overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: rgba(10, 2, 8, 0.75); display: none;
+}
+.overlay.show { display: block; }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%;
+  max-width: 480px; margin: 0 auto;
+  background: var(--panel); border-top: 1px solid var(--line);
+  border-radius: 22px 22px 0 0;
+  padding: 14px 16px 24px 16px; padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.sheet h2 { margin: 2px 0 12px 0; font-family: Georgia, serif; color: var(--gold); font-weight: normal; font-size: 22px; }
+.sheet .close { float: right; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 8px; margin-bottom: 12px; }
+.stat { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; background: rgba(87,26,63,0.4); }
+.stat b { display: block; font-size: 22px; }
+.stat span { font-size: 12px; color: var(--muted); }
+.row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 10px 0; border-top: 1px solid rgba(232,199,122,0.15); }
+.row .lbl { -webkit-flex: 1; flex: 1; font-size: 15px; }
+.row .lbl small { display: block; color: var(--muted); font-size: 12px; }
+.seg { display: -webkit-flex; display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--ink); padding: 8px 9px; font-size: 13px; touch-action: manipulation; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--velvet); color: var(--gold); }
+.tog { width: 56px; height: 32px; border-radius: 16px; border: 1px solid var(--line); background: #2a0a22; position: relative; padding: 0; touch-action: manipulation; }
+.tog:after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 12px; background: var(--muted); -webkit-transition: left 0.15s; transition: left 0.15s; }
+.tog.on { background: var(--velvet); }
+.tog.on:after { left: 27px; background: var(--gold); }
+.danger { width: 100%; margin-top: 14px; padding: 12px; border-radius: 14px; border: 1px solid var(--bad); background: transparent; color: var(--bad); font-size: 15px; touch-action: manipulation; }
+.hist { font-size: 13px; }
+.hist div { padding: 5px 0; border-top: 1px dashed rgba(232,199,122,0.15); }
+.hist .ok { color: var(--good); }
+.hist .no { color: var(--bad); }
+.note { color: var(--muted); font-size: 12px; margin-top: 12px; line-height: 1.5; }
+.mode { -webkit-flex: 1; flex: 1; min-height: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.hide { display: none !important; }
+.pihead { font-family: Georgia, "Times New Roman", serif; color: var(--gold); font-size: 28px; margin: 4px 2px 8px 2px; }
+.pihead small { color: var(--muted); font-size: 13px; font-family: -apple-system, Helvetica, sans-serif; margin-left: 6px; }
+#piIn {
+  display: block; width: 100%; min-height: 120px; resize: none;
+  border: 1px solid var(--line); border-radius: 16px; padding: 12px;
+  background: rgba(20, 5, 15, 0.7); color: var(--ink);
+  font-family: Menlo, "Courier New", monospace; font-size: 22px; letter-spacing: 2px; line-height: 1.4;
+  -webkit-user-select: text; user-select: text; -webkit-appearance: none; outline: none;
+  word-break: break-all;
+}
+#piIn:focus { border-color: var(--gold); }
+.picount { color: var(--muted); font-size: 13px; margin: 6px 4px 0 4px; }
+.pisum { margin-top: 12px; border: 1px solid var(--line); border-radius: 16px; background: rgba(87,26,63,0.45); padding: 10px 12px; font-size: 15px; line-height: 1.5; }
+.pisum b { color: var(--gold); }
+.pisum .big { font-size: 20px; color: var(--ink); }
+.pigrid { margin-top: 10px; font-family: Menlo, "Courier New", monospace; font-size: 19px; }
+.pigrp { display: inline-block; margin: 0 10px 10px 0; vertical-align: top; }
+.pigrp i { display: block; font-style: normal; font-size: 10px; color: var(--muted); font-family: -apple-system, Helvetica, sans-serif; }
+.pd { display: inline-block; min-width: 13px; text-align: center; vertical-align: top; }
+.pd.bad { background: #a3243b; color: #fff; border-radius: 4px; }
+.pd.extra { color: var(--muted); text-decoration: line-through; }
+.reveal .pd.bad:after { content: attr(data-c); display: block; font-size: 12px; color: var(--gold); background: #2a0a22; border-radius: 0 0 4px 4px; }
+.linkbtn { border: 1px solid var(--line); background: transparent; color: var(--rose); border-radius: 12px; padding: 7px 12px; font-size: 13px; margin-top: 4px; touch-action: manipulation; }
+.pikeys { -webkit-flex-shrink: 0; flex-shrink: 0; display: grid; grid-template-columns: 3fr 1fr; grid-gap: 8px; padding: 8px 12px 6px 12px; }
+.bat { position: absolute; font-size: 18px; opacity: 0.25; pointer-events: none; z-index: 0; -webkit-animation: drift 14s ease-in-out infinite; animation: drift 14s ease-in-out infinite; }
+@-webkit-keyframes drift { 0%,100% { -webkit-transform: translate(0,0); } 50% { -webkit-transform: translate(24px,-14px); } }
+@keyframes drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(24px,-14px); } }
+@media (prefers-reduced-motion: reduce) { .bat, .pop, .shake { -webkit-animation: none; animation: none; } }
+@media (max-height: 540px) {
+  .date-day { font-size: 50px; } .date-year { font-size: 32px; } .date-month { font-size: 22px; }
+  .key { height: 54px; }
+}
+</style>
+</head>
+<body>
+<div class="bat" style="top:14%;left:6%;">🦇</div>
+<div class="bat" style="top:40%;right:8%;-webkit-animation-delay:-5s;animation-delay:-5s;">🦇</div>
+<div class="bat" style="top:66%;left:42%;-webkit-animation-delay:-9s;animation-delay:-9s;">🦇</div>
+
+<div class="app" id="app">
+  <div class="top">
+    <div class="brand">👑 ท่องพาย<small>π practice</small></div>
+    <button class="iconbtn" id="btnStats" aria-label="Stats">📜</button>
+    <button class="iconbtn" id="btnSettings" aria-label="Settings">🕯️</button>
+  </div>
+  <div class="mode" id="piView">
+    <div class="streakbar">
+      <div class="pill hot"><b id="pBest">0</b><span>👑 best run</span></div>
+      <div class="pill"><b id="pLast">–</b><span>📏 last run</span></div>
+      <div class="pill"><b id="pTries">0</b><span>✍️ tries</span></div>
+    </div>
+    <div class="stage" id="piStage">
+      <div class="pihead">π = 3.<small>type the decimals, then send</small></div>
+      <textarea id="piIn" rows="4" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="14159…"></textarea>
+      <div class="picount" id="piCount">0 digits</div>
+      <div id="piResult"></div>
+    </div>
+    <div class="pikeys">
+      <button class="key next" id="piSend">✓<small>send</small></button>
+      <button class="key" id="piClear">✕<small>clear</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ovStats"><div class="sheet" id="sheetStats"></div></div>
+<div class="overlay" id="ovSettings"><div class="sheet" id="sheetSettings"></div></div>
+
+<script id="core">
+/* Pi core: pure functions, ES5 only (Safari 12 safe). */
+var PIC = (function () {
+  /* First 2000 decimals of pi (checked against two separate algorithms). */
+  var PI = '14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196442881097566593344612847564823378678316527120190914564856692346034861045432664821339360726024914127372458700660631558817488152092096282925409171536436789259036001133053054882046652138414695194151160943305727036575959195309218611738193261179310511854807446237996274956735188575272489122793818301194912983367336244065664308602139494639522473719070217986094370277053921717629317675238467481846766940513200056812714526356082778577134275778960917363717872146844090122495343014654958537105079227968925892354201995611212902196086403441815981362977477130996051870721134999999837297804995105973173281609631859502445945534690830264252230825334468503526193118817101000313783875288658753320838142061717766914730359825349042875546873115956286388235378759375195778185778053217122680661300192787661119590921642019893809525720106548586327886593615338182796823030195203530185296899577362259941389124972177528347913151557485724245415069595082953311686172785588907509838175463746493931925506040092770167113900984882401285836160356370766010471018194295559619894676783744944825537977472684710404753464620804668425906949129331367702898915210475216205696602405803815019351125338243003558764024749647326391419927260426992279678235478163600934172164121992458631503028618297455570674983850549458858692699569092721079750930295532116534498720275596023648066549911988183479775356636980742654252786255181841757467289097777279380008164706001614524919217321721477235014144197356854816136115735255213347574184946843852332390739414333454776241686251898356948556209921922218427255025425688767179049460165346680498862723279178608578438382796797668145410095388378636095068006422512520511739298489608412848862694560424196528502221066118630674427862203919494504712371378696095636437191728746776465757396241389086583264599581339047802759009';
+  function piNormalize(s) {
+    var d = String(s).replace(/[^0-9]/g, '');
+    if (d.charAt(0) === '3') { d = d.slice(1); }
+    return d;
+  }
+  /* Position-by-position check: digit i is right only if it equals decimal i of pi. */
+  function piCheck(s) {
+    var d = piNormalize(s);
+    var marks = [], correct = 0, run = 0, broken = false, firstWrong = -1;
+    for (var i = 0; i < d.length; i++) {
+      if (i >= PI.length) { marks.push(false); continue; }
+      var ok = d.charAt(i) === PI.charAt(i);
+      marks.push(ok);
+      if (ok) { correct += 1; if (!broken) { run += 1; } }
+      else { if (!broken) { firstWrong = i; } broken = true; }
+    }
+    var over = Math.max(0, d.length - PI.length);
+    return { digits: d, n: d.length, correct: correct, wrong: d.length - over - correct,
+      run: run, firstWrong: firstWrong, marks: marks, over: over };
+  }
+  return { PI: PI, piNormalize: piNormalize, piCheck: piCheck };
+})();
+</script>
+
+<script id="ui">
+(function () {
+  'use strict';
+  var KEY = 'piapp.v1';
+  function $(id) { return document.getElementById(id); }
+  function fmt(ms) { return (ms / 1000).toFixed(1) + 's'; }
+  function fresh() { return { best: 0, tries: 0, hist: [] }; }
+  var memStore = null;
+  function load() {
+    var s = null;
+    try { s = JSON.parse(window.localStorage.getItem(KEY)); } catch (e) { s = memStore; }
+    if (!s || typeof s !== 'object') { return fresh(); }
+    if (!s.hist) { s.hist = []; }
+    if (!s.best) { s.best = 0; }
+    if (!s.tries) { s.tries = 0; }
+    return s;
+  }
+  function save() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { memStore = JSON.parse(JSON.stringify(P)); }
+  }
+  var P = load();
+  var piStart = 0, piReveal = false, piLastCheck = null, resetArmed = false;
+
+  function renderTop() {
+    $('pBest').textContent = P.best;
+    $('pLast').textContent = P.hist.length ? P.hist[0].r : '–';
+    $('pTries').textContent = P.tries;
+  }
+  function countText() {
+    var n = PIC.piNormalize($('piIn').value).length;
+    $('piCount').textContent = n + (n === 1 ? ' digit' : ' digits');
+  }
+  function onInput() {
+    var v = $('piIn').value;
+    if (!v) { piStart = 0; } else if (!piStart) { piStart = Date.now(); }
+    countText();
+  }
+  function send() {
+    var r = PIC.piCheck($('piIn').value);
+    if (!r.n) { $('piResult').innerHTML = '<div class="pisum">Type some digits first 🕯️</div>'; return; }
+    var ms = piStart ? Date.now() - piStart : 0;
+    var newBest = r.run > P.best;
+    if (newBest) { P.best = r.run; }
+    P.tries += 1;
+    var t = new Date();
+    P.hist.unshift({ n: r.n, c: r.correct, r: r.run, t: ms, d: t.getDate() + '/' + (t.getMonth() + 1) });
+    if (P.hist.length > 30) { P.hist.length = 30; }
+    save(); renderTop();
+    piLastCheck = r; piReveal = false;
+    renderResult(r, ms, newBest);
+    try { $('piIn').blur(); } catch (e) {}
+  }
+  function renderResult(r, ms, newBest) {
+    var h = '<div class="pisum pop">';
+    if (!r.wrong) { h += '<div class="big">✨ All ' + (r.n - r.over) + (r.n - r.over === 1 ? ' digit' : ' digits') + ' right!</div>'; }
+    else { h += '<div class="big">' + r.correct + ' right · <span style="color:var(--bad)">' + r.wrong + ' wrong</span></div>'; }
+    h += 'You typed <b>' + r.n + '</b>' + (r.n === 1 ? ' digit.' : ' digits.') + ' Right from the start: <b>' + r.run + '</b>';
+    if (r.firstWrong >= 0) { h += ' (first slip at digit ' + (r.firstWrong + 1) + ')'; }
+    if (ms) { h += '<br>⏱ ' + fmt(ms); }
+    if (newBest) { h += '<br>👑 New best run!'; }
+    if (r.over) { h += '<br><span style="color:var(--muted)">The app knows ' + PIC.PI.length + ' digits, so the last ' + r.over + ' are greyed out.</span>'; }
+    h += '</div>';
+    if (r.wrong) { h += '<button class="linkbtn" id="piReveal">' + (piReveal ? 'Hide right digits' : 'Show right digits under the red ones') + '</button>'; }
+    h += '<div class="pigrid' + (piReveal ? ' reveal' : '') + '">';
+    for (var g = 0; g < r.n; g += 10) {
+      h += '<span class="pigrp"><i>' + (g + 1) + '</i>';
+      for (var i = g; i < r.n && i < g + 10; i++) {
+        var ch = r.digits.charAt(i);
+        if (i >= PIC.PI.length) { h += '<span class="pd extra">' + ch + '</span>'; }
+        else if (r.marks[i]) { h += '<span class="pd">' + ch + '</span>'; }
+        else { h += '<span class="pd bad" data-c="' + PIC.PI.charAt(i) + '">' + ch + '</span>'; }
+      }
+      h += '</span>';
+    }
+    h += '</div>';
+    $('piResult').innerHTML = h;
+  }
+  function clear() {
+    $('piIn').value = ''; piStart = 0; piLastCheck = null;
+    $('piResult').innerHTML = ''; countText();
+    $('piStage').scrollTop = 0;
+    try { $('piIn').focus(); } catch (e) {}
+  }
+
+  function openSheet(which) {
+    if (which === 'stats') { renderStats(); $('ovStats').className = 'overlay show'; }
+    else { resetArmed = false; renderSettings(); $('ovSettings').className = 'overlay show'; }
+  }
+  function closeSheets() { $('ovStats').className = 'overlay'; $('ovSettings').className = 'overlay'; }
+  function renderStats() {
+    var i;
+    var h = '<button class="iconbtn close" data-close="1">✕</button><h2>📜 π stats</h2>';
+    h += '<div class="grid2">' +
+      '<div class="stat"><b>👑 ' + P.best + '</b><span>best run from the start</span></div>' +
+      '<div class="stat"><b>' + P.tries + '</b><span>tries</span></div>' +
+      '</div>';
+    h += '<div class="hist"><b style="color:var(--gold)">Last tries</b>';
+    if (!P.hist.length) { h += '<div>Nothing yet. 3.14… go 🥧</div>'; }
+    for (i = 0; i < P.hist.length && i < 15; i++) {
+      var x = P.hist[i];
+      var ok = x.c === x.n;
+      h += '<div class="' + (ok ? 'ok' : 'no') + '">' + x.d + ' · run ' + x.r + ' · ' + x.c + '/' + x.n + ' right' + (x.t ? ' · ' + fmt(x.t) : '') + '</div>';
+    }
+    h += '</div>';
+    $('sheetStats').innerHTML = h;
+  }
+  function renderSettings() {
+    var h = '<button class="iconbtn close" data-close="1">✕</button><h2>🕯️ Settings</h2>';
+    h += '<button class="danger" id="btnReset">' + (resetArmed ? 'Tap again to wipe π stats' : 'Reset π stats') + '</button>';
+    h += '<div class="note">Type the digits after 3. (typing 3.14 at the start is fine too), then tap send or press Enter on a keyboard. ' +
+      'Each digit is checked against the same place in π, one by one. Stats stay on this phone only.</div>';
+    $('sheetSettings').innerHTML = h;
+  }
+  function onSheetClick(e) {
+    var t = e.target;
+    while (t && t !== this && !t.getAttribute('data-close') && t.id !== 'btnReset') { t = t.parentNode; }
+    if (!t || t === this) { return; }
+    if (t.getAttribute('data-close')) { closeSheets(); return; }
+    if (t.id === 'btnReset') {
+      if (!resetArmed) { resetArmed = true; renderSettings(); return; }
+      P = fresh(); resetArmed = false; save(); renderTop(); renderSettings();
+    }
+  }
+
+  function bind() {
+    $('piIn').addEventListener('input', onInput);
+    $('piSend').addEventListener('click', send);
+    $('piClear').addEventListener('click', clear);
+    $('piResult').addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'piReveal' && piLastCheck) {
+        piReveal = !piReveal;
+        renderResult(piLastCheck, 0, false);
+      }
+    });
+    $('btnStats').addEventListener('click', function () { openSheet('stats'); });
+    $('btnSettings').addEventListener('click', function () { openSheet('settings'); });
+    $('sheetStats').addEventListener('click', onSheetClick);
+    $('sheetSettings').addEventListener('click', onSheetClick);
+    $('ovStats').addEventListener('click', function (e) { if (e.target === this) { closeSheets(); } });
+    $('ovSettings').addEventListener('click', function (e) { if (e.target === this) { closeSheets(); } });
+    document.addEventListener('keydown', function (e) {
+      var k = e.key || String.fromCharCode(e.keyCode);
+      var box = $('piIn');
+      if (k === 'Enter') { e.preventDefault(); send(); return; }
+      if (k === 'Escape' || k === 'Esc') { closeSheets(); return; }
+      if (/^[0-9]$/.test(k) && document.activeElement !== box && !e.metaKey && !e.ctrlKey) {
+        box.value += k; onInput(); e.preventDefault();
+        try { box.focus(); } catch (err) {}
+      }
+    });
+    /* stop iOS rubber-band scrolling of the whole page outside the scrollable areas */
+    document.addEventListener('touchmove', function (e) {
+      var t = e.target;
+      while (t && t !== document.body) {
+        if (t.id === 'piStage' || t.id === 'piIn' || (t.className && String(t.className).indexOf('sheet') >= 0)) { return; }
+        t = t.parentNode;
+      }
+      e.preventDefault();
+    }, { passive: false });
+  }
+
+  function offline() {
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    }
+    var ac = window.applicationCache;
+    if (ac && ac.addEventListener) {
+      ac.addEventListener('updateready', function () {
+        try { ac.swapCache(); } catch (e) {}
+        window.location.reload();
+      });
+    }
+  }
+
+  bind();
+  renderTop();
+  offline();
+  window.__pi = { send: send, clear: clear, state: function () { return P; } };
+})();
+</script>
+</body>
+</html>
