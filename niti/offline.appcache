@@ -1,0 +1,13 @@
+CACHE MANIFEST
+# niti v1
+
+CACHE:
+index.html
+style.css
+cards.js
+app.js
+manifest.json
+icon-180.png
+
+NETWORK:
+*
