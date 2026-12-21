@@ -1,5 +1,5 @@
 /* Offline cache for the Doomsday oracle. Bump VERSION after changing any file. Only deletes its own old caches, so the oracle and pi apps can share one site. */
-var VERSION = 'oracle-v3';
+var VERSION = 'oracle-v4';
 var FILES = ['./', 'index.html', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
@@ -25,8 +25,14 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(caches.open(VERSION).then(function (c) {
     return c.match(e.request, { ignoreSearch: true }).then(function (hit) {
       if (hit) { return hit; }
-      return fetch(e.request).catch(function () {
-        if (e.request.mode === 'navigate') { return c.match('index.html'); }
+      return fetch(e.request).then(function (res) {
+        /* refill the cache whenever we are online, so a wiped cache heals itself */
+        if (res && res.ok && e.request.url.indexOf(self.registration.scope) === 0) { c.put(e.request, res.clone()); }
+        return res;
+      }).catch(function () {
+        return c.match('index.html').then(function (r) { return r || c.match('./'); }).then(function (r) {
+          return r || new Response('Offline and this page is not saved yet. Connect to Wi-Fi and open the app once.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+        });
       });
     });
   }));
