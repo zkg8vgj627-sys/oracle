@@ -1,0 +1,14 @@
+CACHE MANIFEST
+# geolore v1
+
+CACHE:
+index.html
+style.css
+map.js
+content.js
+app.js
+manifest.json
+icon-180.png
+
+NETWORK:
+*
