@@ -97,9 +97,14 @@
     if (!S.set) S.set = { think: false, perDay: 10, warn: true };
     if (!S.day) S.day = { d: '', fresh: 0, done: 0 };
     if (!S.streak) S.streak = { last: '', n: 0, best: 0 };
+    if (!S.hist) S.hist = {};
+    /* v2: every card already answered counts as reviewed at least once */
+    var id; for (id in S.c) { if (S.c[id] && !(S.c[id].r > 0)) S.c[id].r = 1; }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function today() { return dayKey(Date.now()); }
+  function endOfToday() { var d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); }
   function rollDay() { var t = today(); if (S.day.d !== t) { S.day = { d: t, fresh: 0, done: 0 }; save(); } }
   function bumpStreak() {
     var t = today(); if (S.streak.last === t) return;
@@ -123,8 +128,124 @@
     if (result === 'good') { x.b = hintLevel >= 2 ? Math.max(1, x.b) : Math.min(BOX_DAYS.length - 1, x.b + 1); x.n = Date.now() + capDays(card, BOX_DAYS[x.b]) * DAY - 3600000; }
     else if (result === 'ok') { x.b = Math.max(1, x.b); x.n = Date.now() + DAY - 3600000; }
     else { if (x.b > 1) x.l++; x.b = 1; x.n = Date.now() + 10 * 60000; }
-    S.c[card.id] = x; S.day.done++; bumpStreak(); save();
+    S.c[card.id] = x; S.day.done++; bumpStreak(); logRating(card, result); save();
   }
+
+  /* ---------- daily plan ---------- */
+  /* New material: finish all never-tried cards by GOAL (front-loaded, end of January),
+     hard deadline 40 days before the first exam, leaving the rest for review + writing practice.
+     Reviews: every due card, on the spaced boxes 1, 2, 4, 8, 16, 30 days. */
+  var DEADLINE_GAP = 40, FRONT_LOAD = 15;
+  function hist(k) { if (!S.hist[k]) S.hist[k] = { p: 0, d: 0, e: 0, a: 0, r: 0, n: 0 }; return S.hist[k]; }
+  function logRating(card, result) {
+    var t = today(), h = hist(t);
+    h.r++; if (result === 'again') h.a++;
+    if (st(card.id).r === 1) h.n = (h.n || 0) + 1;      /* first time this card was learned */
+    var P = S.plan;
+    if (P && P.d === t && P.ids.indexOf(card.id) > -1) { if (!P.done[card.id]) { P.done[card.id] = 1; h.d++; } }
+    else h.e++;
+    var keys = Object.keys(S.hist).sort(function (a, b) { return kts(b) - kts(a); });
+    keys.slice(40).forEach(function (k) { delete S.hist[k]; });
+  }
+  function kts(k) { return Date.parse(k.replace(/-/g, '/')); }
+  function startOfToday() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function dayAfter(n) { var d = new Date(startOfToday()); d.setDate(d.getDate() + n); return d.getTime(); }
+  function targets() {
+    var first = 0;
+    SUBJECTS.forEach(function (s) { if (s.examTs && active(s) && (!first || s.examTs < first)) first = s.examTs; });
+    if (!first) return null;
+    var dl = new Date(first); dl.setHours(0, 0, 0, 0); dl.setDate(dl.getDate() - DEADLINE_GAP);
+    var goal = new Date(dl.getTime()); goal.setDate(goal.getDate() - FRONT_LOAD);
+    var t0 = startOfToday(), useGoal = goal.getTime() >= t0;
+    var target = useGoal ? goal.getTime() : dl.getTime();
+    var days = Math.max(1, Math.round((target - t0) / DAY) + 1);
+    return { first: first, deadline: dl.getTime(), goal: goal.getTime(), target: target, useGoal: useGoal, days: days };
+  }
+  function freshCards(sid) {
+    return CARDS.filter(function (c) { return (!sid || c.s === sid) && inPool(c) && active(SUBJ[c.s]) && !st(c.id); }).sort(function (a, b) { return a.o - b.o; });
+  }
+  function recentPace() {
+    /* new cards actually learned per day over the past full days (up to 7, since she started); 0 = not enough history */
+    var keys = Object.keys(S.hist).filter(function (k) { return S.hist[k].r > 0; });
+    if (!keys.length) return 0;
+    var firstTs = Math.min.apply(null, keys.map(kts)), span = Math.min(7, Math.round((kts(today()) - firstTs) / DAY));
+    if (span < 2) return 0;
+    var n = 0, i;
+    for (i = 1; i <= span; i++) { var h = S.hist[dayKey(Date.now() - i * DAY)]; if (h && h.n) n += h.n; }
+    return n / span;
+  }
+  function finishAt(rem, perDay) { return rem <= 0 ? startOfToday() : dayAfter(Math.ceil(rem / Math.max(perDay, 0.01)) - 1); }
+  function buildPlan() {
+    var t = today(), msg = [], endT = endOfToday(), T = targets();
+    var due = CARDS.filter(function (c) { var x = st(c.id); return inPool(c) && active(SUBJ[c.s]) && x && x.n <= endT; }).sort(examOrder);
+    var fresh = freshCards(), rem = fresh.length;
+    var need = T ? Math.ceil(rem / T.days) : Math.min(rem, 5);
+    /* the daily load never drops by itself: going ahead pulls the finish date earlier; a light day only spreads the rest thinly */
+    var quota = Math.max(S.quota || 0, need);
+    if (!rem) quota = 0;
+    S.quota = quota;
+    var nNew = Math.min(rem, quota), roomy = T && T.useGoal;
+    var same = S.plan && S.plan.d === t;                 /* rebuilt the same day (setting changed) */
+    var last = same ? null : (S.plan || null), yh = last ? S.hist[last.d] : null;
+    if (same) msg = S.plan.msg || [];
+    var gap = last ? Math.round((kts(t) - kts(last.d)) / DAY) : 0, when = gap <= 1 ? 'เมื่อวาน' : 'ครั้งก่อน';
+    if (last && gap > 1) msg.push('ไม่ได้เปิดแอปมา ' + (gap - 1) + ' วัน ไม่เป็นไร ใบทวนที่ค้างยกมาให้แล้ว');
+    if (last && last.ids.length) {
+      var dn = yh ? yh.d : 0;
+      if (dn >= last.ids.length) msg.push(when + 'ทำแผนครบ ' + last.ids.length + ' ข้อ ✓');
+      else if (dn > 0) msg.push(when + 'ทำแผนไป ' + dn + '/' + last.ids.length + ' ใบทวนที่เหลือยกมาวันนี้ ใบใหม่ไม่ทบ แค่เกลี่ยไปวันอื่น');
+      else if (gap <= 1) msg.push('เมื่อวานยังไม่ได้ทำแผน ไม่เป็นไร ใบทวนยกมาวันนี้ ใบใหม่ไม่ทบ');
+    }
+    if (yh && yh.e > 0) msg.push(when + 'ทำเกินแผน ' + yh.e + ' ข้อ 💪');
+    if (yh && yh.r >= 6 && yh.a / yh.r > 0.4 && roomy && nNew > 1) { nNew = Math.max(1, Math.round(nNew * 0.6)); msg.push(when + 'ลืมไป ' + yh.a + '/' + yh.r + ' ข้อ วันนี้เน้นทวน ใบใหม่ลดเหลือ ' + nNew); }
+    if (due.length > 60 && roomy && nNew > 1) { nNew = Math.max(1, Math.ceil(nNew / 2)); msg.push('ใบทวนค้าง ' + due.length + ' ข้อ วันนี้เคลียร์ของเก่าก่อน ใบใหม่ลดครึ่ง'); }
+    var finish = finishAt(rem, quota);
+    if (last && last.finish && rem) {
+      var dd = Math.round((last.finish - finish) / DAY);
+      if (dd >= 1) msg.push('วันจบเนื้อหาใหม่เลื่อนเร็วขึ้น ' + dd + ' วัน เป็น ' + thDate(finish));
+    }
+    /* new cards: from 1-2 subjects, the one with most left first, rotate away from yesterday's */
+    var ysubs = last ? last.subs || [] : [];
+    var cand = SUBJECTS.filter(function (s) { return active(s); }).map(function (s) { var f = freshCards(s.id); return { s: s, fresh: f, score: f.length * (ysubs.indexOf(s.id) > -1 ? 0.7 : 1) }; })
+      .filter(function (k) { return k.fresh.length; })
+      .sort(function (a, b) { return b.score - a.score || (a.s.examTs || 9e15) - (b.s.examTs || 9e15); });
+    var newIds = [], picks = cand.slice(0, nNew >= 2 ? 2 : 1);
+    if (picks.length === 2) {
+      var tot = picks[0].fresh.length + picks[1].fresh.length, a = Math.max(1, Math.min(nNew - 1, Math.round(nNew * picks[0].fresh.length / tot)));
+      picks[0].fresh.slice(0, a).forEach(function (c) { newIds.push(c.id); });
+      picks[1].fresh.slice(0, nNew - a).forEach(function (c) { newIds.push(c.id); });
+    } else if (picks.length) picks[0].fresh.slice(0, nNew).forEach(function (c) { newIds.push(c.id); });
+    var k = 0;
+    while (newIds.length < nNew && k < cand.length) { cand[k].fresh.forEach(function (c) { if (newIds.length < nNew && newIds.indexOf(c.id) < 0) newIds.push(c.id); }); k++; }
+    var subs = [];
+    newIds.forEach(function (id) { var sid = BY_ID[id].s; if (subs.indexOf(sid) < 0) subs.push(sid); });
+    S.plan = { d: t, ids: due.map(function (c) { return c.id; }).concat(newIds), dueIds: due.map(function (c) { return c.id; }), newIds: newIds, subs: subs, done: {}, msg: msg, finish: finish, quota: quota };
+    hist(t).p = S.plan.ids.length;
+    save();
+  }
+  function ensurePlan() { if (!S.plan || S.plan.d !== today() || !S.plan.dueIds) buildPlan(); }
+  function leftOf(list) { return (list || []).filter(function (id) { return BY_ID[id] && !S.plan.done[id]; }); }
+  function planLeft() { return leftOf(S.plan.ids); }
+  function planQueue(kind) {
+    var due = leftOf(S.plan.dueIds).map(function (id) { return BY_ID[id]; }), fresh = leftOf(S.plan.newIds).map(function (id) { return BY_ID[id]; });
+    if (kind === 'due') return due;
+    if (kind === 'new') return fresh;
+    var q = [], i = 0, j = 0;
+    while (i < due.length || j < fresh.length) {
+      if (i < due.length) q.push(due[i++]);
+      if (i < due.length) q.push(due[i++]);
+      if (j < fresh.length) q.push(fresh[j++]);
+    }
+    return q;
+  }
+  function extraNew(n) {
+    var order = (S.plan.subs || []).slice(), out = [];
+    SUBJECTS.filter(function (s) { return active(s); }).sort(function (a, b) { return freshCards(b.id).length - freshCards(a.id).length; })
+      .forEach(function (s) { if (order.indexOf(s.id) < 0) order.push(s.id); });
+    order.forEach(function (sid) { freshCards(sid).forEach(function (c) { if (out.length < n) out.push(c); }); });
+    return out;
+  }
+  function thDate(ts) { return new Date(ts).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); }
 
   function subjCards(id) { return CARDS.filter(function (c) { return c.s === id; }); }
   function stats(id) {
@@ -135,6 +256,34 @@
       if (x) { o.seen++; if (x.n <= now) o.due++; } else o.fresh++;
     });
     return o;
+  }
+  /* ---------- rounds: every card once before any repeats ---------- */
+  function reviews(id) { var x = st(id); return x ? (x.r || 1) : 0; }
+  function inPool(c) { return S.set.warn || !c.w; }
+  function roundOf(cs) {
+    cs = cs.filter(inPool);
+    var o = { n: 1, total: cs.length, done: 0, ever: 0, left: [] }, min = -1;
+    cs.forEach(function (c) { var r = reviews(c.id); if (r > 0) o.ever++; if (min < 0 || r < min) min = r; });
+    if (min < 0) min = 0;
+    o.n = min + 1;
+    o.left = cs.filter(function (c) { return reviews(c.id) < o.n; });
+    o.done = o.total - o.left.length;
+    return o;
+  }
+  function roundInfo(subjId) { return roundOf(subjCards(subjId)); }
+  function roundQueue(subjId) { return roundInfo(subjId).left.sort(function (a, b) { return a.o - b.o; }); }
+  function seenTag(c, n) {
+    var r = reviews(c.id);
+    if (!r) return '<span class="seen no">○ ยังไม่เคยทวน</span>';
+    return '<span class="seen yes' + (n && r < n ? ' old' : '') + '">✓ ทวนแล้ว ' + r + ' ครั้ง</span>' + (n ? nextTag(c) : '');
+  }
+  function nextTag(c) {
+    var x = st(c.id); if (!x) return '';
+    var t;
+    if (x.n <= Date.now()) t = 'ถึงรอบทวนแล้ว';
+    else if (x.n <= endOfToday()) t = 'ทวนอีกครั้งวันนี้';
+    else { var dd = Math.ceil((x.n - endOfToday()) / DAY); t = dd <= 1 ? 'ทวนอีกครั้งพรุ่งนี้' : 'ทวนอีกครั้งในอีก ' + dd + ' วัน'; }
+    return ' <span class="nexttag">⏱ ' + t + '</span>';
   }
   function examOrder(a, b) {
     var ea = SUBJ[a.s].examTs || 9e15, eb = SUBJ[b.s].examTs || 9e15;
@@ -176,6 +325,7 @@
   function warnTag(c) { return c.w ? '<span class="warn">⚠️ ยังไม่ชัวร์ เช็กประมวล</span>' : ''; }
   function boxDots(c) {
     var x = st(c.id), b = x ? x.b : 0, s = '', i;
+    if (!x) return '';   /* never started: no circles, the badge says so */
     for (i = 1; i <= 6; i++) s += '<i class="' + (i <= b ? 'on' : '') + (i === MASTER_BOX ? ' m' : '') + '"></i>';
     return '<span class="dots">' + s + '</span>';
   }
@@ -195,36 +345,63 @@
 
   /* ---------- HOME ---------- */
   function home() {
-    rollDay(); onKey = null;
-    var q = buildQueue(null, false), dueN = 0, freshN = 0, now = Date.now();
-    q.forEach(function (c) { if (st(c.id)) dueN++; else freshN++; });
+    rollDay(); ensurePlan(); onKey = null;
+    var P = S.plan, T = targets();
+    var dueL = leftOf(P.dueIds), newL = leftOf(P.newIds), left = dueL.length + newL.length;
+    var everN = 0, poolN = 0;
+    CARDS.forEach(function (c) { if (inPool(c)) { poolN++; if (reviews(c.id)) everN++; } });
+    var rem = freshCards().length, th = S.hist[today()] || {};
     var h = head('NITI//LAW', null);
-    h += '<div class="hero"><div class="big">' + q.length + '</div><div>ใบที่ต้องทวนวันนี้<br><small>ทวนซ้ำ ' + dueN + ' · ใหม่ ' + freshN + ' · ทำไปแล้ว ' + S.day.done + '</small></div></div>';
-    h += '<button class="primary" id="go"' + (q.length ? '' : ' disabled') + '>' + (q.length ? '▶ ทวนเลย' : '✓ วันนี้ครบแล้ว') + '</button>';
+    h += '<h3>📋 แผนวันนี้</h3>';
+    /* reviews */
+    h += '<div class="pbox rev"><div class="row"><b>🔁 ทวนใบเก่า</b><span>' + (P.dueIds.length ? (P.dueIds.length - dueL.length) + '/' + P.dueIds.length : '-') + '</span></div>' +
+      '<div class="small">' + (dueL.length ? 'ถึงรอบทวนวันนี้ ' + dueL.length + ' ข้อ · ราว ' + Math.max(1, dueL.length) + ' นาที' : (P.dueIds.length ? 'ทวนครบแล้ว ✓' : 'วันนี้ไม่มีใบถึงรอบ')) + '</div>' +
+      (dueL.length ? '<button class="ghost" id="godue">▶ ทวนใบเก่า (' + dueL.length + ')</button>' : '') + '</div>';
+    /* new material */
+    var pace = recentPace(), fin = finishAt(rem, P.quota || 1), finReal = pace > 0 ? finishAt(rem, pace) : 0;
+    h += '<div class="pbox new"><div class="row"><b>🌱 เนื้อหาใหม่</b><span>' + (P.newIds.length ? (P.newIds.length - newL.length) + '/' + P.newIds.length : '-') + '</span></div>' +
+      '<div class="small">' + (newL.length ? 'วันนี้ ' + newL.length + ' ข้อ' + (P.subs.length ? ' (' + P.subs.map(function (id) { return SUBJ[id].code; }).join(', ') + ')' : '') + ' · ราว ' + Math.round(newL.length * 2.5) + ' นาที'
+        : (rem ? 'ครบตามแผนวันนี้แล้ว ✓ ไปต่อได้ถ้ายังมีแรง' : 'เรียนครบทุกข้อแล้ว 🎉')) + '</div>';
+    if (rem) {
+      h += '<div class="small">เหลือที่ยังไม่เคยเรียน <b>' + rem + '</b> ข้อ · แผนวันละ ' + (P.quota || 0) + ' → จบ <b>' + thDate(fin) + '</b></div>';
+      if (finReal) h += '<div class="small">ความเร็วจริงช่วงหลัง วันละ ~' + (Math.round(pace * 10) / 10) + ' → จบราว <b>' + thDate(finReal) + '</b></div>';
+      if (T) h += '<div class="small dim">เป้า ' + thDate(T.goal) + ' · เส้นตาย ' + thDate(T.deadline) + ' (40 วันก่อนสอบแรก ' + thDate(T.first) + ')' + (fin > T.deadline ? ' <b class="hot">เลยเส้นตาย</b>' : '') + '</div>';
+    }
+    h += newL.length ? '<button class="ghost" id="gonew">▶ เรียนใหม่ (' + newL.length + ')</button>' : (rem ? '<button class="ghost" id="more">+ ทำเกิน: ใบใหม่อีก 5</button>' : '');
+    h += '</div>';
+    if (left) h += '<button class="primary" id="go">▶ ทำแผนวันนี้ทั้งหมด (' + left + ')</button>';
+    else h += '<div class="hero"><div class="big">✓</div><div>เสร็จแผนวันนี้แล้ว' + (th.e ? '<br><small>ทำเกินไป ' + th.e + ' ข้อ</small>' : '') + '</div></div>';
+    if (P.msg && P.msg.length) h += '<div class="planmsg">' + P.msg.map(function (m) { return '• ' + esc(m); }).join('<br>') + '</div>';
+    h += '<div class="allseen">ทวนแล้วอย่างน้อย 1 ครั้ง <b>' + everN + '/' + poolN + '</b> · ยังไม่เคยลอง <b>' + (poolN - everN) + '</b></div>';
     h += '<div class="streak">🔥 ' + S.streak.n + ' วันติด · best ' + S.streak.best + '</div>';
     h += '<h3>วิชา · เรียงตามวันสอบ</h3>';
     SUBJECTS.slice().sort(function (a, b) { return (a.examTs || 9e15) - (b.examTs || 9e15); }).forEach(function (s) {
       var o = stats(s.id), d = daysLeft(s), pct = o.total ? Math.round(o.mastered / o.total * 100) : 0;
+      var rd = roundInfo(s.id), rp = rd.total ? Math.round(rd.done / rd.total * 100) : 0;
       var dl = d === null ? '<span class="dim">ยังไม่มีวันสอบ</span>' : d < 0 ? '<span class="dim">สอบแล้ว</span>' : d === 0 ? '<b class="hot">สอบวันนี้!</b>' : (d <= 14 ? '<b class="hot">อีก ' + d + ' วัน</b>' : 'อีก ' + d + ' วัน');
       h += '<div class="subj" data-subj="' + s.id + '"><div class="row"><b>' + s.code + '</b><span>' + dl + '</span></div>' +
         '<div class="sname">' + esc(s.name) + '</div>' +
+        '<div class="bar rbar"><i style="width:' + rp + '%"></i></div>' +
+        '<div class="row small rline"><span>🔁 รอบ ' + rd.n + ' · ทวนแล้ว ' + rd.done + '/' + rd.total + '</span><span>' + (rd.left.length ? 'เหลือ ' + rd.left.length : 'ครบรอบ ✓') + '</span></div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="row small"><span>จำแม่น ' + o.mastered + '/' + o.total + ' (' + pct + '%)</span><span>' + (o.due ? 'ถึงรอบ ' + o.due : '') + (o.fresh ? ' · ใหม่ ' + o.fresh : '') + '</span></div></div>';
+        '<div class="row small"><span>จำแม่น ' + o.mastered + '/' + o.total + ' (' + pct + '%)</span><span>' + (o.due ? 'ถึงรอบ ' + o.due : '') + '</span></div>' +
+        (active(s) && freshCards(s.id).length ? '<div class="small dim">🌱 ยังไม่เคยเรียน ' + freshCards(s.id).length + ' ข้อ</div>' : '') + '</div>';
     });
     h += '<div class="settings">' +
       '<label class="tog"><input type="checkbox" id="think"' + (S.set.think ? ' checked' : '') + '> 🧠 โหมดคิดในหัว (ไม่ต้องพิมพ์)</label>' +
       '<label class="tog"><input type="checkbox" id="warn"' + (S.set.warn ? ' checked' : '') + '> ⚠️ รวมใบที่ยังไม่ชัวร์</label>' +
-      '<div class="row">ใบใหม่ต่อวัน <span>' + [5, 10, 15, 20, 30].map(function (n) { return '<button class="chip' + (S.set.perDay === n ? ' on' : '') + '" data-per="' + n + '">' + n + '</button>'; }).join('') + '</span></div>' +
       '<div class="row"><button class="ghost" id="bk">💾 สำรองความจำ</button><button class="ghost" id="rs">♻️ กู้คืน</button></div>' +
       '<div class="dim small">' + CARDS.length + ' ใบ · ข้อมูลอยู่ในเครื่องนี้เท่านั้น ใช้ได้ไม่ต้องมีเน็ต</div></div>';
     V.innerHTML = h;
-    bind('#go', function () { startSession(buildQueue(null, false), 'ทวนวันนี้'); });
+    bind('#go', function () { startSession(planQueue(), 'แผนวันนี้'); });
+    bind('#godue', function () { startSession(planQueue('due'), 'แผนวันนี้ · ทวนใบเก่า'); });
+    bind('#gonew', function () { startSession(planQueue('new'), 'แผนวันนี้ · เรียนใหม่'); });
+    bind('#more', function () { startSession(extraNew(5), 'ทำเกิน'); });
     each('[data-subj]', function (el) { el.onclick = function () { subject(el.getAttribute('data-subj')); }; });
     bind('#think', function (e) { S.set.think = e.target.checked; save(); }, 'onchange');
-    bind('#warn', function (e) { S.set.warn = e.target.checked; save(); home(); }, 'onchange');
-    each('[data-per]', function (el) { el.onclick = function () { S.set.perDay = +el.getAttribute('data-per'); save(); home(); }; });
+    bind('#warn', function (e) { S.set.warn = e.target.checked; var keep = S.plan.done; buildPlan(); S.plan.done = keep; save(); home(); }, 'onchange');
     bind('#bk', backup); bind('#rs', restore);
-    onKey = function (e) { if (e.key === 'Enter' && q.length) startSession(buildQueue(null, false), 'ทวนวันนี้'); };
+    onKey = function (e) { if (e.key === 'Enter') { if (left) startSession(planQueue(), 'แผนวันนี้'); else if (rem) startSession(extraNew(5), 'ทำเกิน'); } };
   }
   function bind(sel, fn, ev) { var el = V.querySelector(sel); if (el) el[ev || 'onclick'] = fn; }
   function each(sel, fn) { Array.prototype.forEach.call(V.querySelectorAll(sel), fn); }
@@ -236,17 +413,27 @@
     var h = head(s.code, 'home');
     h += '<div class="sname big2">' + esc(s.name) + '</div>';
     h += '<div class="dim">' + (d === null ? 'ยังไม่มีวันสอบ' : d < 0 ? 'สอบแล้ว' : 'สอบอีก ' + d + ' วัน · ' + new Date(s.examTs).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })) + '</div>';
-    h += '<div class="row btns"><button class="primary" id="due">▶ ทวนวิชานี้ (' + buildQueue(id, false).length + ')</button></div>';
-    h += '<div class="row btns"><button class="ghost" id="cram">🔁 ไล่ทั้งวิชา</button><button class="ghost" id="cram3">★ เฉพาะดาว</button></div>';
+    var rd = roundInfo(id), rp = rd.total ? Math.round(rd.done / rd.total * 100) : 0;
+    h += '<div class="rbox"><div class="row"><b>🔁 รอบที่ ' + rd.n + '</b><span>ทวนแล้ว ' + rd.done + '/' + rd.total + '</span></div>' +
+      '<div class="bar rbar"><i style="width:' + rp + '%"></i></div>' +
+      '<div class="small">' + (rd.left.length ? 'เหลืออีก <b>' + rd.left.length + '</b> ข้อ ถึงจะครบรอบ ' + rd.n : 'ครบทุกข้อแล้ว ✓') +
+      ' · ยังไม่เคยลองเลย ' + (rd.total - rd.ever) + ' ข้อ</div></div>';
+    h += '<button class="primary" id="round"' + (rd.left.length ? '' : ' disabled') + '>▶ ไล่รอบ ' + rd.n + ' ต่อ (เหลือ ' + rd.left.length + ')</button>';
+    h += '<div class="dim small">ไล่ทีละข้อตามโน้ต ข้อที่ทวนรอบนี้แล้วจะไม่วนกลับมาจนกว่าจะครบทุกข้อ</div>';
+    h += '<div class="row btns"><button class="ghost" id="due">ทวนตามนัด (' + buildQueue(id, false).length + ')</button></div>';
+    h += '<div class="row btns"><button class="ghost" id="cram">🔀 สุ่มทั้งวิชา</button><button class="ghost" id="cram3">★ เฉพาะดาว</button></div>';
+    h += '<div class="legend dim small">วงกลมขึ้นเมื่อเริ่มทวนข้อนั้นแล้ว 6 วง = ขั้นความจำ ตอบได้ทึบเพิ่มทีละวง แอปเว้นนานขึ้นก่อนถามซ้ำ (1, 2, 4, 8, 16, 30 วัน) · ถึงวงที่ 4 (ขอบสว่าง) = จำแม่น</div>';
     var lastSec = null;
     subjCards(id).forEach(function (c) {
       if (c.sec !== lastSec) { h += '<h3>' + esc(c.sec || 'ทั่วไป') + '</h3>'; lastSec = c.sec; }
-      h += '<div class="clist" data-card="' + c.id + '"><div class="row"><span class="tag">' + typeLabel(c.t) + '</span>' + stars(c.st) + boxDots(c) + '</div><div>' + esc(c.q) + '</div>' + (c.w ? '<div class="warn">⚠️ ยังไม่ชัวร์</div>' : '') + '</div>';
+      var r = reviews(c.id), cls = !r ? ' unseen' : r < rd.n ? ' oldround' : ' seenrd';
+      h += '<div class="clist' + cls + '" data-card="' + c.id + '"><div class="row"><span class="tag">' + typeLabel(c.t) + '</span>' + stars(c.st) + boxDots(c) + '</div><div>' + esc(c.q) + '</div>' + seenTag(c, rd.n) + (c.w ? '<div class="warn">⚠️ ยังไม่ชัวร์</div>' : '') + '</div>';
     });
     if (!o.total) h += '<div class="dim">ยังไม่มีการ์ด</div>';
     V.innerHTML = h; window.scrollTo(0, 0);
     bind('[data-go]', home);
     bind('#due', function () { startSession(buildQueue(id, false), s.code); });
+    bind('#round', function () { startSession(roundQueue(id), s.code + ' · รอบ ' + rd.n, function () { subject(id); }, { subj: id, n: rd.n }); });
     bind('#cram', function () { startSession(buildQueue(id, true), s.code + ' · ไล่ทั้งวิชา'); });
     bind('#cram3', function () { startSession(buildQueue(id, true).filter(function (c) { return c.st > 0; }), s.code + ' · ดาว'); });
     each('[data-card]', function (el) { el.onclick = function () { readCard(BY_ID[el.getAttribute('data-card')], id); }; });
@@ -260,16 +447,16 @@
     bind('[data-go]', function () { subject(back); });
     bind('#try', function () { startSession([c], 'ใบเดียว', function () { subject(back); }); });
   }
-  function cardTop(c) { return '<div class="row"><span class="tag">' + SUBJ[c.s].code + ' · ' + typeLabel(c.t) + '</span>' + stars(c.st) + '</div><div class="sec">' + esc(c.sec) + '</div>' + warnTag(c); }
+  function cardTop(c) { return '<div class="row"><span class="tag">' + SUBJ[c.s].code + ' · ' + typeLabel(c.t) + '</span>' + stars(c.st) + '</div><div class="row"><span class="sec">' + esc(c.sec) + '</span>' + seenTag(c, 0) + '</div>' + warnTag(c); }
   function answerList(c) {
     if (c.t === 'num' || c.t === 'word') return '<div class="ans">' + esc(c.a) + '</div>';
     return '<ol class="els">' + c.e.map(function (e) { return '<li>' + esc(e.text) + '</li>'; }).join('') + '</ol>';
   }
 
   /* ---------- SESSION ---------- */
-  var Q, qi, label, done, after, redo;
-  function startSession(queue, lbl, afterFn) {
-    Q = queue.slice(); qi = 0; label = lbl; after = afterFn || home; redo = {}; done = { good: 0, ok: 0, again: 0 };
+  var Q, qi, label, done, after, redo, RM;
+  function startSession(queue, lbl, afterFn, roundMode) {
+    Q = queue.slice(); qi = 0; label = lbl; after = afterFn || home; redo = {}; done = { good: 0, ok: 0, again: 0 }; RM = roundMode || null;
     if (!Q.length) { home(); return; }
     next();
   }
@@ -367,7 +554,7 @@
     refresh();
     var rate = function (r) {
       schedule(c, r, hint); done[r]++;
-      if (r === 'again' && !redo[c.id]) { redo[c.id] = 1; Q.push(c); }
+      if (r === 'again' && !redo[c.id] && !RM) { redo[c.id] = 1; Q.push(c); }
       qi++; next();
     };
     each('[data-r]', function (b) { b.onclick = function () { rate(b.getAttribute('data-r')); }; });
@@ -380,8 +567,17 @@
   function finish() {
     var h = head('จบรอบ ✨', null);
     h += '<div class="hero"><div class="big">' + (done.good + done.ok + done.again) + '</div><div>ใบที่ทำรอบนี้<br><small>ได้หมด ' + done.good + ' · บางส่วน ' + done.ok + ' · ยังไม่ได้ ' + done.again + '</small></div></div>';
+    if (label.indexOf('แผนวันนี้') === 0 && S.plan) {
+      var pl = planLeft().length;
+      h += '<div class="rbox">' + (pl ? '📋 แผนวันนี้เหลืออีก ' + pl + ' ข้อ' : '✓ เสร็จแผนวันนี้แล้ว! อยากทำต่อกด "ทำเกิน" ได้ที่หน้าแรก') + '</div>';
+    }
+    if (RM) {
+      var rd = roundInfo(RM.subj);
+      h += '<div class="rbox">' + (rd.n > RM.n ? '🎉 ครบรอบ ' + RM.n + ' แล้ว! ทวนครบทุกข้อของ ' + SUBJ[RM.subj].code + ' · ต่อไปเป็นรอบ ' + rd.n
+        : '🔁 รอบ ' + RM.n + ' · ทวนแล้ว ' + rd.done + '/' + rd.total + ' · เหลืออีก ' + rd.left.length + ' ข้อ') + '</div>';
+    }
     h += '<div class="streak">🔥 ' + S.streak.n + ' วันติด</div>';
-    h += '<button class="primary" id="back">กลับหน้าแรก ↵</button>';
+    h += '<button class="primary" id="back">' + (RM ? 'กลับหน้าวิชา' : 'กลับหน้าแรก') + ' ↵</button>';
     V.innerHTML = h;
     bind('#back', after);
     onKey = function (e) { if (e.key === 'Enter') after(); };

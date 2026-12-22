@@ -72,3 +72,24 @@ textarea:focus, input:focus { outline: none; border-color: #ffb43a; box-shadow: 
 .r.again { border-color: #ff6a3a; color: #ff8a5a; }
 .r.good { border-color: #9dff7a; color: #9dff7a; }
 .r.sug { box-shadow: 0 0 10px currentColor; font-weight: bold; }
+/* v2: reviewed vs never tried, rounds */
+.seen { display: inline-block; font-size: 12px; border-radius: 4px; padding: 0 6px; margin-top: 4px; }
+.seen.yes { background: #9dff7a; color: #0b0803; font-weight: bold; }
+.seen.yes.old { background: transparent; color: #9dff7a; border: 1px solid #4f8a3a; font-weight: normal; }
+.seen.no { color: #8a6a3a; border: 1px dashed #5a3b08; }
+.clist.unseen { border-left: 2px dashed #3a2605; color: #8a6a3a; opacity: .75; }
+.clist.seenrd { border-left: 4px solid #9dff7a; background: rgba(157,255,122,.06); }
+.clist.oldround { border-left: 3px solid #4f8a3a; }
+.rbox { border: 1px solid #4f8a3a; border-radius: 8px; padding: 8px 12px; margin: 10px 0; color: #c8ffb0; background: rgba(157,255,122,.05); }
+.rbar i { background: #9dff7a; box-shadow: 0 0 6px #9dff7a; }
+.rline { color: #b8f09a; }
+.allseen { text-align: center; font-size: 14px; color: #b8f09a; margin: 4px 0 8px; }
+.planmsg { font-size: 13px; color: #ffe08a; border-left: 3px solid #ffe08a; padding: 4px 10px; margin: 8px 0; background: rgba(255,224,138,.05); }
+.legend { margin: 6px 0 2px; }
+.nexttag { font-size: 12px; color: #c98a26; margin-left: 4px; }
+.pbox { border: 1px solid #5a3b08; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.pbox.rev { border-color: #6b4508; }
+.pbox.rev b { color: #ffd27a; }
+.pbox.new { border-color: #4f8a3a; background: rgba(157,255,122,.04); }
+.pbox.new b { color: #b8f09a; }
+.pbox .small { margin: 2px 0; }
