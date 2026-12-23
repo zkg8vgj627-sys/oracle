@@ -421,6 +421,7 @@
     return '<button class="uchip ' + i.state + '" data-unit="' + esc(u.id) + '"><b>' + esc(u.short) + '</b><span>' +
       (i.state === 'none' ? 'ใหม่' : i.days === 0 ? 'วันนี้' : i.days + ' วัน') + (i.due ? ' · ⏱' + i.due : '') + '</span></button>';
   }
+  function inCastle() { try { return !!localStorage.getItem('oracle-castle'); } catch (e) { return false; } }
   function petMini() {
     if (!window.OW) return '';
     var w = OW.state(), p = w.pet, hp = '';
@@ -469,6 +470,7 @@
   function home() {
     rollDay(); onKey = null;
     var h = head('NITI//LAW', null);
+    if (inCastle()) h += '<button class="ghost castlebtn" id="castle">🏰 กลับปราสาท</button>';
     h += petMini();
     var sug = suggestSubjects(), P = pace(null);
     h += todayBox();
@@ -498,7 +500,8 @@
     each('[data-unit]', function (el) { el.onclick = function () { unitPage(el.getAttribute('data-unit')); }; });
     each('[data-subj]', function (el) { el.onclick = function () { subject(el.getAttribute('data-subj')); }; });
     bind('#tdue', function () { startSession(dueAll(), 'ทวนใบที่ถึงรอบ', home); });
-    bind('#pet', function () { petRoom(); });
+    bind('#pet', function () { if (inCastle()) location.href = '../castle/'; else petRoom(); });
+    bind('#castle', function () { location.href = '../castle/'; });
     bind('#think', function (e) { S.set.think = e.target.checked; save(); }, 'onchange');
     bind('#warn', function (e) { S.set.warn = e.target.checked; save(); home(); }, 'onchange');
     bind('#bk', backup); bind('#rs', restore);
@@ -549,6 +552,7 @@
   }
 
   /* ---------- PET ROOM (น้องแวมไพร์ · ใช้กระเป๋ากลางร่วมกับทุกแอป) ---------- */
+  var MOODS_TH = { happy: 'มีความสุข', ok: 'เฉย ๆ', sad: 'หิวและเหงา', sleep: 'หลับอยู่ในโลง', miss: 'คิดถึงเอส', tipsy: 'มึน ๆ', perky: 'ตาสว่าง', calm: 'ใจสงบ', cozy: 'อุ่นใจ', party: 'ครึกครื้น', full: 'อิ่มเอม' };
   function petFace(w) {
     var base = { happy: '🧛\u200d♂️', ok: '🧛\u200d♂️', sad: '🥺', sleep: '⚰️' }[w.mood] || '🧛\u200d♂️';
     var fit = w.outfit.map(function (id) { var it = OW.SHOP.filter(function (x) { return x.id === id; })[0]; return it ? it.icon : ''; }).join('');
@@ -575,7 +579,7 @@
     var h = head('ปราสาทอาเธอร์', 'home');
     h += '<div class="castle ' + w.mood + '"><div class="pbig">' + petFace(w) + '</div>' +
       '<div class="pname">' + esc(p.name || 'น้องแวมไพร์') + '</div><div class="hp">' + hp + '</div>' +
-      '<div class="small">' + (w.pet.nick ? esc(w.pet.nick) + ' · ' : '') + { happy: 'มีความสุข', ok: 'เฉย ๆ', sad: 'หิวและเหงา', sleep: 'หลับอยู่ในโลง' }[w.mood] + ' · 🪙 ' + w.coins + ' เหรียญ · 🔥 ' + w.streak.n + ' วัน (best ' + w.streak.best + ')</div>' +
+      '<div class="small">' + (w.pet.nick ? esc(w.pet.nick) + ' · ' : '') + (MOODS_TH[w.mood] || 'เฉย ๆ') + ' · 🪙 ' + w.coins + ' เหรียญ · 🔥 ' + w.streak.n + ' วัน (best ' + w.streak.best + ')</div>' +
       '<div class="decor">' + w.decor.map(function (id) { var it = OW.SHOP.filter(function (x) { return x.id === id; })[0]; return it ? it.icon : ''; }).join(' ') + '</div></div>';
     if (!p.name) h += '<div class="rbox">ตั้งชื่อน้องก่อนนะ<input id="pn" type="text" maxlength="20" placeholder="ชื่อน้องแวมไพร์"><button class="primary" id="setn">ตั้งชื่อ</button></div>';
     if (msg) h += '<div class="you good">' + esc(msg) + '</div>';
@@ -590,7 +594,7 @@
     h += '<h3>ของในกระเป๋า</h3>' + (inv.length ? inv.map(function (it) { return '<div class="row item"><span>' + it.icon + ' ' + it.name + ' ×' + w.inv[it.id] + '</span><button class="ghost small" data-use="' + it.id + '">' + (it.hp ? 'ป้อน' : 'ให้') + '</button></div>'; }).join('') : '<div class="dim small">ยังว่างอยู่ ซื้อถุงเลือดจากร้านข้างล่างได้</div>');
     h += '<h3>ร้านค้า</h3>' + OW.SHOP.map(function (it) {
       var own = (it.decor || it.outfit) && (w.decor.indexOf(it.id) > -1 || w.outfit.indexOf(it.id) > -1);
-      return '<div class="row item"><span>' + it.icon + ' ' + it.name + (it.hp ? ' (+' + it.hp + ' 🩸)' : it.joy ? ' (+ความสุข)' : it.outfit ? ' (ชุด)' : ' (แต่งปราสาท)') + '</span>' +
+      return '<div class="row item"><span>' + it.icon + ' ' + it.name + (it.note ? ' (' + it.note + ')' : it.outfit ? ' (ชุด)' : ' (แต่งปราสาท)') + '</span>' +
         (own ? '<span class="dim small">มีแล้ว</span>' : '<button class="ghost small" data-buy="' + it.id + '"' + (w.coins < it.price ? ' disabled' : '') + '>🪙 ' + it.price + '</button>') + '</div>';
     }).join('');
     h += '<div class="dim small">ได้เหรียญจาก NITI มากสุด (ทวนใบละ 1 ถึง 3 · จบข้อ +10 · ทดสอบสถานการณ์) · แอปอื่นในเว็บนี้ต่อเข้ามาได้ภายหลัง · อาเธอร์หิว เลือดลดทีละหยดทุก 6 ชั่วโมง (ไม่ตาย แค่หลับ) · streak พักได้สัปดาห์ละวัน</div>';

@@ -3,29 +3,45 @@
    แอปอื่นต่อเข้ามา: ใส่ <script src="../niti/wallet.js"></script> (หรือก๊อปไฟล์นี้) แล้วเรียก
      OW.earn('pi', 5, 'ท่อง π ได้ 50 หลัก')   // ได้เหรียญ (คูณน้ำหนักของแอปให้เอง ติดเพดานรายวัน)
      OW.state()                              // ดูเหรียญ streak และน้อง
-   น้ำหนัก (เอสเลือก 23 ธ.ค.): NITI มากสุด · GEO//LORE อันดับสอง · เครื่องพยากรณ์ (Doomsday) อันดับสาม · π น้อยสุด
+   น้ำหนัก (เอสเลือก 23 ธ.ค.): NITI มากสุด · แอปเก็บเงิน อันดับสอง · GEO//LORE · เครื่องพยากรณ์ (Doomsday) · π น้อยสุด
    iOS 12 safe: ES5 only */
 (function (root) {
   'use strict';
   var KEY = 'oracle-wallet', DAY = 86400000;
-  var RATE = { niti: 1, geolore: 0.8, oracle: 0.65, money: 0.6, pi: 0.4 };
-  var CAP = { niti: 300, geolore: 200, oracle: 150, money: 120, pi: 80 };   /* เหรียญต่อวันต่อแอป */
+  var RATE = { niti: 1, money: 0.9, geolore: 0.8, oracle: 0.65, pi: 0.4 };
+  var CAP = { niti: 300, money: 250, geolore: 200, oracle: 150, pi: 80 };   /* เหรียญต่อวันต่อแอป */
   var HP_MAX = 6, HP_EVERY = 6 * 3600000;                                  /* หิวลงทีละหยดทุก 6 ชั่วโมง */
   var SHOP = [
-    { id: 'blood', name: 'ถุงเลือด', icon: '🩸', price: 5, hp: 1, use: true },
-    { id: 'goblet', name: 'เลือดแก้วใหญ่', icon: '🍷', price: 12, hp: 3, use: true },
-    { id: 'candy', name: 'ลูกอมรสทับทิม', icon: '🍬', price: 4, joy: 1, use: true },
-    { id: 'candle', name: 'เทียนในปราสาท', icon: '🕯', price: 15, decor: true },
-    { id: 'rose', name: 'กุหลาบดำ', icon: '🥀', price: 20, decor: true },
-    { id: 'batdoll', name: 'ตุ๊กตาค้างคาว', icon: '🦇', price: 25, decor: true },
-    { id: 'scarf', name: 'ผ้าพันคอกำมะหยี่', icon: '🧣', price: 30, outfit: true },
-    { id: 'tophat', name: 'หมวกทรงสูง', icon: '🎩', price: 40, outfit: true },
-    { id: 'crown', name: 'มงกุฎท่านเคานต์', icon: '👑', price: 60, outfit: true },
-    { id: 'coffin', name: 'โลงลายลูกไม้', icon: '⚰️', price: 45, decor: true },
-    { id: 'moon', name: 'หน้าต่างพระจันทร์', icon: '🌕', price: 35, decor: true },
-    { id: 'book', name: 'หนังสือเวทมนตร์', icon: '📖', price: 40, decor: true }
+    /* เลือด: เติม HP */
+    { id: 'blood', cat: 'blood', name: 'ถุงเลือด', icon: '🩸', price: 5, hp: 1, use: true, note: '+1 หยด' },
+    { id: 'goblet', cat: 'blood', name: 'เลือดแก้วใหญ่', icon: '🍷', price: 12, hp: 3, use: true, note: '+3 หยด' },
+    /* ของกิน (วีแกนทั้งหมด): ความสุข */
+    { id: 'pasta', cat: 'food', name: 'สปาเกตตี้ครีมวีแกน เต้าหู้กับเห็ด', icon: '🍝', price: 8, joy: 1, use: true, note: 'อิ่มใจ' },
+    { id: 'mango', cat: 'food', name: 'ข้าวเหนียวมะม่วง', icon: '🥭', price: 7, joy: 1, use: true, note: 'อิ่มใจ' },
+    { id: 'padthai', cat: 'food', name: 'ผัดไทยเต้าหู้', icon: '🍜', price: 6, joy: 1, use: true, note: 'อิ่มใจ' },
+    { id: 'soup', cat: 'food', name: 'ซุปมะเขือเทศแดงเข้ม', icon: '🍅', price: 6, joy: 1, use: true, note: 'สีเหมือนเลือด น้องชอบ' },
+    { id: 'berry', cat: 'food', name: 'สตรอว์เบอร์รีจุ่มดาร์กช็อก', icon: '🍓', price: 5, joy: 1, use: true, note: 'ของหวาน' },
+    { id: 'candy', cat: 'food', name: 'ลูกอมรสทับทิม', icon: '🍬', price: 4, joy: 1, use: true, note: 'ของหวาน' },
+    /* เครื่องดื่ม */
+    { id: 'coffee', cat: 'drink', name: 'กาแฟดำ', icon: '☕', price: 4, joy: 1, use: true, fx: 'perky', fxh: 3, note: 'ตาสว่าง 3 ชม.' },
+    { id: 'rosetea', cat: 'drink', name: 'ชาดอกกุหลาบ', icon: '🍵', price: 4, joy: 1, use: true, fx: 'calm', fxh: 3, note: 'ใจสงบ 3 ชม.' },
+    { id: 'oatmilk', cat: 'drink', name: 'นมโอ๊ตอุ่น ๆ', icon: '🥛', price: 3, joy: 1, use: true, fx: 'cozy', fxh: 3, note: 'อุ่นใจ 3 ชม.' },
+    { id: 'pome', cat: 'drink', name: 'น้ำทับทิมคั้น', icon: '🧃', price: 4, joy: 1, use: true, note: 'สดชื่น' },
+    { id: 'mocktail', cat: 'drink', name: 'ม็อกเทลเบอร์รี', icon: '🍹', price: 6, joy: 1, use: true, fx: 'party', fxh: 2, note: 'ครึกครื้น 2 ชม.' },
+    { id: 'cocktail', cat: 'drink', name: 'ค็อกเทลแดงก่ำ', icon: '🍸', price: 8, joy: 1, use: true, fx: 'tipsy', fxh: 2, note: 'มึน ๆ 2 ชม.' },
+    /* แต่งปราสาท */
+    { id: 'candle', cat: 'decor', name: 'เทียนในปราสาท', icon: '🕯', price: 15, decor: true },
+    { id: 'rose', cat: 'decor', name: 'กุหลาบดำ', icon: '🥀', price: 20, decor: true },
+    { id: 'batdoll', cat: 'decor', name: 'ตุ๊กตาค้างคาว', icon: '🦇', price: 25, decor: true },
+    { id: 'moon', cat: 'decor', name: 'หน้าต่างพระจันทร์', icon: '🌕', price: 35, decor: true },
+    { id: 'book', cat: 'decor', name: 'หนังสือเวทมนตร์', icon: '📖', price: 40, decor: true },
+    { id: 'coffin', cat: 'decor', name: 'โลงลายลูกไม้', icon: '⚰️', price: 45, decor: true },
+    /* ชุด */
+    { id: 'scarf', cat: 'outfit', name: 'ผ้าพันคอกำมะหยี่', icon: '🧣', price: 30, outfit: true },
+    { id: 'tophat', cat: 'outfit', name: 'หมวกทรงสูง', icon: '🎩', price: 40, outfit: true },
+    { id: 'crown', cat: 'outfit', name: 'มงกุฎท่านเคานต์', icon: '👑', price: 60, outfit: true }
   ];
-  function dk(ts) { var d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  var LOG_MAX = 400;  function dk(ts) { var d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function now() { return Date.now(); }
   function blank() {
     return { v: 1, coins: 0, total: 0, days: {}, log: [], inv: {}, decor: [], outfit: [],
@@ -45,7 +61,16 @@
     if (n > 0) { p.hp = Math.max(0, p.hp - n); p.joy = Math.max(0, p.joy - Math.floor(n / 2)); p.tick += n * HP_EVERY; }
     return w;
   }
-  function mood(p) { return p.hp <= 0 ? 'sleep' : p.hp <= 2 ? 'sad' : (p.hp >= 4 && p.joy >= 1) ? 'happy' : 'ok'; }
+  function mood(p, w) {
+    if (p.hp <= 0) return 'sleep';
+    if (p.fx && p.fx.until > now()) return p.fx.k;               /* tipsy, perky, calm, cozy, party, full */
+    if (p.hp <= 2) return 'sad';
+    if (w && w.total > 0 && !earnedSince(w, 2)) return 'miss';                   /* no study for 2 days */
+    return (p.hp >= 4 && p.joy >= 1) ? 'happy' : 'ok';
+  }
+  function earnedSince(w, days) {
+    var d = new Date(), i; for (i = 0; i < days; i++) { if (w.days[dk(d.getTime())]) return true; d.setDate(d.getDate() - 1); } return false;
+  }
   /* streak: a day counts when any app earned something. One missing day in any 7 is forgiven (rest day). */
   function streak(w) {
     var n = 0, rest = -99, i, d = new Date(); d.setHours(12, 0, 0, 0);
@@ -68,7 +93,7 @@
     var add = Math.max(0, Math.min(Math.round(amount * (RATE[app] || 0.5)), cap - got));
     if (amount > 0 && add === 0 && got < cap) add = 1;
     w.days[k][app] = got + add; w.coins += add; w.total += add;
-    if (add) { w.log.unshift({ t: now(), app: app, n: add, why: why || '' }); w.log = w.log.slice(0, 40); }
+    if (add) { w.log.unshift({ t: now(), app: app, n: add, why: why || '' }); w.log = w.log.slice(0, LOG_MAX); }
     var ks = Object.keys(w.days).sort(function (a, b) { return Date.parse(b.replace(/-/g, '/')) - Date.parse(a.replace(/-/g, '/')); });
     ks.slice(120).forEach(function (x) { delete w.days[x]; });
     write(w); return add;
@@ -77,6 +102,7 @@
     var w = tick(read()), it = SHOP.filter(function (s) { return s.id === id; })[0];
     if (!it || w.coins < it.price) return false;
     w.coins -= it.price;
+    w.log.unshift({ t: now(), app: 'shop', n: -it.price, why: it.icon + ' ' + it.name }); w.log = w.log.slice(0, LOG_MAX);
     if (it.decor) { if (w.decor.indexOf(id) < 0) w.decor.push(id); else w.inv[id] = (w.inv[id] || 0) + 1; }
     else if (it.outfit) { if (w.outfit.indexOf(id) < 0) w.outfit.push(id); }
     else w.inv[id] = (w.inv[id] || 0) + 1;
@@ -88,10 +114,25 @@
     w.inv[id]--;
     if (it.hp) { w.pet.hp = Math.min(HP_MAX, w.pet.hp + it.hp); w.pet.fed = now(); w.pet.joy = Math.min(3, w.pet.joy + 1); }
     if (it.joy) w.pet.joy = Math.min(3, w.pet.joy + it.joy);
-    write(w); return true;
+    var wish = w.pet.wish && w.pet.wish.d === dk(now()) && w.pet.wish.id === id;
+    if (it.fx) w.pet.fx = { k: it.fx, until: now() + it.fxh * 3600000 };
+    if (wish) { w.pet.joy = 3; w.pet.wish.got = 1; if (!it.fx) w.pet.fx = { k: 'full', until: now() + 4 * 3600000 }; }
+    w.pet.last = { id: id, t: now() };
+    write(w); return wish ? 'wish' : true;
   }
   function setName(n, nick) { var w = read(); w.pet.name = String(n || '').slice(0, 30); if (nick) w.pet.nick = String(nick).slice(0, 20); write(w); }
   function say(who, text) { var w = read(); w.pet.chat.push([who, text, now()]); w.pet.chat = w.pet.chat.slice(-30); write(w); }
-  function state() { var w = tick(read()); write(w); w.streak = streak(w); w.mood = mood(w.pet); w.HP_MAX = HP_MAX; return w; }
-  root.OW = { earn: earn, buy: buy, use: use, state: state, setName: setName, say: say, SHOP: SHOP, RATE: RATE, CAP: CAP, KEY: KEY, HP_MAX: HP_MAX, dk: dk };
+  function state() { var w = tick(read()); write(w); w.streak = streak(w); w.mood = mood(w.pet, w); w.HP_MAX = HP_MAX; return w; }
+  /* today's wish: something to eat or drink, picked once a day when asked */
+  function wish() {
+    var w = read(), k = dk(now());
+    if (!w.pet.wish || w.pet.wish.d !== k) {
+      var pool = SHOP.filter(function (s) { return s.cat === 'food' || s.cat === 'drink'; });
+      w.pet.wish = { d: k, id: pool[Math.floor(Math.random() * pool.length)].id }; write(w);
+    }
+    var it = SHOP.filter(function (s) { return s.id === w.pet.wish.id; })[0];
+    return { item: it, got: !!w.pet.wish.got };
+  }
+  function set(field, val) { var w = read(); w.pet[field] = val; write(w); }
+  root.OW = { V: 2, earn: earn, buy: buy, use: use, state: state, setName: setName, say: say, wish: wish, set: set, item: function (id) { return SHOP.filter(function (s) { return s.id === id; })[0]; }, SHOP: SHOP, RATE: RATE, CAP: CAP, KEY: KEY, HP_MAX: HP_MAX, dk: dk };
 })(this);
