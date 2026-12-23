@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" manifest="offline.appcache">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#1a0716">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>ท่องพาย · π</title>
+<script src="wallet.js"></script>
 <style>
 :root {
   --bg1: #1a0716;
@@ -322,6 +323,7 @@ var PIC = (function () {
     P.hist.unshift({ n: r.n, c: r.correct, r: r.run, t: ms, d: t.getDate() + '/' + (t.getMonth() + 1) });
     if (P.hist.length > 30) { P.hist.length = 30; }
     save(); renderTop();
+    if (window.OW && r.run > 0) { try { OW.earn('pi', r.run, 'ท่อง π ได้ ' + r.run + ' หลัก'); } catch (e) {} }
     piLastCheck = r; piReveal = false;
     renderResult(r, ms, newBest);
     try { $('piIn').blur(); } catch (e) {}
@@ -382,6 +384,7 @@ var PIC = (function () {
   }
   function renderSettings() {
     var h = '<button class="iconbtn close" data-close="1">✕</button><h2>🕯️ Settings</h2>';
+    h += '<div style="margin:10px 0;"><b>💾 Backup</b><div class="note">Copy this code to keep your π stats, or paste one and tap restore.</div><textarea id="bkTxt" rows="3" style="width:100%;font:12px monospace;">' + bkCode() + '</textarea><button class="danger" id="btnRestore" style="background:#3a2a10;">♻️ Restore from code</button><div id="bkMsg"></div></div>';
     h += '<button class="danger" id="btnReset">' + (resetArmed ? 'Tap again to wipe π stats' : 'Reset π stats') + '</button>';
     h += '<div class="note">Type the digits after 3. (typing 3.14 at the start is fine too), then tap send or press Enter on a keyboard. ' +
       'Each digit is checked against the same place in π, one by one. Stats stay on this phone only.</div>';
@@ -389,16 +392,33 @@ var PIC = (function () {
   }
   function onSheetClick(e) {
     var t = e.target;
-    while (t && t !== this && !t.getAttribute('data-close') && t.id !== 'btnReset') { t = t.parentNode; }
+    while (t && t !== this && !t.getAttribute('data-close') && t.id !== 'btnReset' && t.id !== 'btnRestore') { t = t.parentNode; }
     if (!t || t === this) { return; }
     if (t.getAttribute('data-close')) { closeSheets(); return; }
+    if (t.id === 'btnRestore') {
+      try { var o = bkRead($('bkTxt').value); if (!o || !('best' in o) || !o.hist) { throw 0; } P = o; save(); P = load(); renderTop(); renderSettings(); $('bkMsg').textContent = '✓ restored'; }
+      catch (er) { $('bkMsg').textContent = 'That code did not work. Copy it again in full.'; }
+      return;
+    }
     if (t.id === 'btnReset') {
       if (!resetArmed) { resetArmed = true; renderSettings(); return; }
       P = fresh(); resetArmed = false; save(); renderTop(); renderSettings();
     }
   }
 
+
+  /* backup / restore (same code style as NITI and GEO//LORE, so the castle can move it in) */
+  function bkCode() { return btoa(unescape(encodeURIComponent(JSON.stringify(P)))); }
+  function bkRead(code) { return JSON.parse(decodeURIComponent(escape(atob(String(code).replace(/\s+/g, ''))))); }
+  function castleBtn() {
+    var on = false; try { on = !!localStorage.getItem('oracle-castle'); } catch (e) {}
+    if (!on) { return; }
+    var b = document.createElement('button'); b.className = 'iconbtn'; b.setAttribute('aria-label', 'Castle'); b.textContent = '🏰';
+    b.onclick = function () { location.href = '../castle/'; };
+    var st = $('btnStats'); st.parentNode.insertBefore(b, st);
+  }
   function bind() {
+    castleBtn();
     $('piIn').addEventListener('input', onInput);
     $('piSend').addEventListener('click', send);
     $('piClear').addEventListener('click', clear);
