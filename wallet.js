@@ -96,7 +96,29 @@
     if (add) { w.log.unshift({ t: now(), app: app, n: add, why: why || '' }); w.log = w.log.slice(0, LOG_MAX); }
     var ks = Object.keys(w.days).sort(function (a, b) { return Date.parse(b.replace(/-/g, '/')) - Date.parse(a.replace(/-/g, '/')); });
     ks.slice(120).forEach(function (x) { delete w.days[x]; });
-    write(w); return add;
+    write(w); if (add) notify(w); return add;
+  }
+  /* a small note at the bottom of any app when coins come in, so Arthur doesn't get forgotten.
+     Pages that show Arthur themselves set window.OW_NO_TOAST = true. Several coins close together show as one note. */
+  var toastT = null, toastEl = null;
+  function castleUrl() { var p = location.pathname, i = p.indexOf('/oracle/'); return i >= 0 ? p.slice(0, i + 8) + 'castle/' : '../castle/'; }
+  function notify(w) {
+    if (root.OW_NO_TOAST || typeof document === 'undefined' || !document.body) return;
+    clearTimeout(toastT);
+    toastT = setTimeout(function () {
+      var s = state(), p = s.pet, hungry = p.hp <= 2;
+      if (!toastEl) {
+        toastEl = document.createElement('div');
+        toastEl.setAttribute('style', 'position:fixed;left:10px;right:10px;bottom:14px;z-index:9999;max-width:520px;margin:0 auto;padding:10px 14px;border-radius:12px;' +
+          'background:#2a0c1f;border:1px solid #c06a90;color:#f3e6d0;font:14px/1.4 -apple-system,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:opacity .4s;');
+        toastEl.onclick = function () { location.href = castleUrl(); };
+        document.body.appendChild(toastEl);
+      }
+      toastEl.innerHTML = '🦇 ตอนนี้มี 🪙 <b>' + s.coins + '</b> เหรียญสำหรับ' + (p.nick || 'อาเธอร์') + 'แล้ว' +
+        (hungry ? '<br><small>น้องหิวอยู่ (' + p.hp + '/' + HP_MAX + ' หยด) แวะไปป้อนเลือดด้วยนะ</small>' : '<br><small>แวะไปหาน้องที่ Treasure Hunting ได้เลย · แตะเพื่อไป</small>');
+      toastEl.style.opacity = '1'; toastEl.style.display = 'block';
+      clearTimeout(toastEl._h); toastEl._h = setTimeout(function () { toastEl.style.opacity = '0'; setTimeout(function () { toastEl.style.display = 'none'; }, 450); }, hungry ? 6000 : 4000);
+    }, 700);
   }
   function buy(id) {
     var w = tick(read()), it = SHOP.filter(function (s) { return s.id === id; })[0];
