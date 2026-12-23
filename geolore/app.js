@@ -35,7 +35,12 @@
   // optional hook for a shared reward wrapper (does nothing unless one exists)
   function reward(kind, info) {
     try { if (window.CASTLE && typeof window.CASTLE.award === 'function') window.CASTLE.award('geolore', kind, info); } catch (e) {}
+    if (kind === 'test') earn(10, 'ผ่านด่าน ' + info.stage + '/3 ' + nm(info.id));
+    else if (kind === 'set') earn(8, 'ผ่านชุดทวน ' + info.set + (info.stage >= 3 ? ' ครบ' : ' [' + info.stage + '/3]'));
   }
+  /* coins go to the shared wallet (wallet.js), the same one NITI and the castle use */
+  function earn(n, why) { if (window.OW) { try { OW.earn('geolore', n, why); } catch (e) {} } }
+  function inCastle() { try { return !!localStorage.getItem('oracle-castle'); } catch (e) { return false; } }
   // add newly green countries to the green order, and form sets of SET_SIZE
   function syncSets() {
     var now = Date.now(), changed = false;
@@ -364,7 +369,7 @@
     var explored = Object.keys(S.c).filter(function (id) { return known(id); }).length;
     var greens = Object.keys(S.c).filter(isGreen);
     var html = '';
-    html += '<div class="bar"><b class="logo">GEO//LORE</b><span class="sp"></span><button class="mini" id="lang">' + (S.lang === 'en' ? 'TH' : 'EN') + '</button><button class="mini" id="bk">⛁</button></div>';
+    html += '<div class="bar"><b class="logo">GEO//LORE</b><span class="sp"></span><button class="mini" id="lang">' + (S.lang === 'en' ? 'TH' : 'EN') + '</button><button class="mini" id="bk">⛁</button>' + (inCastle() ? '<button class="mini" id="cst">🏰</button>' : '') + '</div>';
     html += '<div class="sub">&gt; ' + t('tagline') + ' · ' + explored + ' ' + t('explored') + ' · ' + greens.length + ' ' + t('masteredN') + '<span class="cur">_</span></div>';
     html += agendaHtml(ready, upcoming, now);
     html += '<div class="ac"><input id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="' + t('search') + '"><ul id="ql"></ul></div>';
@@ -388,6 +393,7 @@
     on('[data-mood]', function () { mood = this.getAttribute('data-mood') || null; home(); });
     $('#lang').onclick = function () { S.lang = S.lang === 'en' ? 'th' : 'en'; save(); current(); };
     $('#bk').onclick = backup;
+    if ($('#cst')) $('#cst').onclick = function () { location.href = '../castle/'; };
     $('#rand').onclick = function () {
       var pool = Object.keys(LORE).filter(function (id) { return !isGreen(id); });
       if (!pool.length) pool = Object.keys(LORE);
@@ -696,7 +702,7 @@
       if (i >= qs.length) return finish();
       var q = qs[i];
       ask(q, head(), function (ok, picked, tapped) {
-        if (ok) right++;
+        if (ok) { right++; earn(3, 'ตอบถูก ' + nm(id)); }
         feedback(ok, q, id, picked, tapped, head(), function () { i++; next(); });
       });
     }
@@ -759,7 +765,7 @@
       var it = qs[k];
       ask(it.q, head(), function (ok, picked, tapped) {
         var s = S.c[it.c];
-        if (ok) { right++; if (s) s.orange = false; }
+        if (ok) { right++; if (s) s.orange = false; earn(3, 'ชุดทวน ตอบถูก ' + nm(it.c)); }
         else { wrongIds.push(it.c); if (s) s.orange = true; }
         save();
         feedback(ok, it.q, it.c, picked, tapped, head(), function () { k++; next(); });
@@ -816,7 +822,7 @@
     var id = list[Math.floor(Math.random() * list.length)], qz = LORE[id].quiz, q = qz[Math.floor(Math.random() * qz.length)];
     var head = '<button class="mini" id="hm2">' + t('home') + '</button><span class="sp"></span>🟧 ' + list.length;
     ask(q, head, function (ok, picked, tapped) {
-      S.c[id].orange = !ok; save();
+      S.c[id].orange = !ok; save(); if (ok) earn(3, 'แก้ส้ม ' + nm(id));
       feedback(ok, q, id, picked, tapped, head, orangeFix);
       var b = view.querySelector('#hm2'); if (b) b.onclick = home;
     });
@@ -842,7 +848,7 @@
       last = item;
       ask(item.q, head(), function (ok, picked, tapped) {
         var s = S.c[item.c];
-        if (ok) { S.streak = (S.streak || 0) + 1; if (S.streak > (S.best || 0)) S.best = S.streak; s.orange = false; }
+        if (ok) { earn(3, 'ควิซรวมถูก ' + nm(item.c)); S.streak = (S.streak || 0) + 1; if (S.streak > (S.best || 0)) S.best = S.streak; s.orange = false; }
         else { S.streak = 0; s.orange = true; }
         save();
         feedback(ok, item.q, item.c, picked, tapped, head(), one);
