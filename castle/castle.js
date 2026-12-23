@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   var V = document.getElementById('view');
+  window.OW_NO_TOAST = true;   /* Arthur is right here, no need for the coin note */
   try { localStorage.setItem('oracle-castle', '1'); } catch (e) {}
 
   var APPS = [
