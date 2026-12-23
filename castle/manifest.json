@@ -1,0 +1,2 @@
+{ "name": "ปราสาทอาเธอร์", "short_name": "ปราสาท", "start_url": "./", "scope": "../", "display": "standalone", "background_color": "#14060f", "theme_color": "#14060f",
+  "icons": [{ "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }] }
