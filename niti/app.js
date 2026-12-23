@@ -429,15 +429,52 @@
       '<br><small>🪙 ' + w.coins + ' · 🔥 ' + w.streak.n + ' วัน' + (w.mood === 'sad' || w.mood === 'sleep' ? ' · หิวแล้ว!' : '') + '</small></span></button>';
   }
 
+  /* ---------- TODAY: a fixed list made once each morning ---------- */
+  function dueAll() {
+    var nowT = Date.now();
+    return CARDS.filter(function (c) { var x = st(c.id); return active(SUBJ[c.s]) && inPool(c) && x && x.n <= nowT; }).sort(examOrder);
+  }
+  function doneToday(u) { var r = S.u[u.id]; return !!(r && r.last && dayKey(r.last) === today()); }
+  function todayPlan() {
+    var t = today();
+    if (S.today && S.today.d === t && S.today.ids.every(function (id) { return UNIT_BY[id]; })) return S.today;
+    var T = targets(), order = UNITS.filter(function (u) { return active(SUBJ[u.s]) && uinfo(u).pool.length; })
+      .sort(function (a, b) { return (SUBJ[a.s].examTs || 9e15) - (SUBJ[b.s].examTs || 9e15); });
+    var fresh = order.filter(function (u) { var i = uinfo(u); return i.seen < i.pool.length; });   /* has cards never learned */
+    var days = T ? Math.max(1, Math.round(((T.useGoal ? T.goal : T.deadline) - startOfToday()) / DAY) + 1) : 30;
+    var k = fresh.length ? Math.min(fresh.length, Math.ceil(fresh.length / days)) : 0, ids = [];
+    fresh.slice(0, k).forEach(function (u) { ids.push(u.id); });
+    if (!ids.length) {   /* everything started: take the unit that needs it most */
+      var best = order.slice().sort(function (a, b) { return uweight(b) - uweight(a); })[0];
+      if (best) ids.push(best.id);
+    }
+    S.today = { d: t, ids: ids, k: k, left: fresh.length, days: days }; save();
+    return S.today;
+  }
+  function todayBox() {
+    var P = todayPlan(), due = dueAll(), T = targets(), all = true, h = '<div class="pbox today"><div class="row"><b>📋 วันนี้ทำอะไรดี</b></div>';
+    if (due.length) { all = false; h += '<button class="titem" id="tdue"><span>⏱</span><span><b>ทวนใบที่ถึงรอบ ' + due.length + ' ใบ</b><br><small>ทุกวิชารวมกัน ตามระยะ 1 2 4 8 16 30 วัน</small></span></button>'; }
+    else h += '<div class="titem ok"><span>✓</span><span>ไม่มีใบถึงรอบแล้ววันนี้</span></div>';
+    P.ids.forEach(function (id) {
+      var u = UNIT_BY[id], i = uinfo(u), ok = doneToday(u); if (!ok) all = false;
+      h += '<button class="titem' + (ok ? ' ok' : '') + '" data-unit="' + esc(id) + '"><span>' + (ok ? '✓' : i.seen < i.pool.length ? '🌱' : '🔁') + '</span><span><b>' +
+        SUBJ[u.s].code + ' ' + esc(u.name) + '</b><br><small>' + (ok ? 'ทำแล้ววันนี้ · ' : i.seen === 0 ? 'ข้อใหม่ · ' : i.seen < i.pool.length ? 'เรียนต่อให้ครบ เหลือใบใหม่ ' + (i.pool.length - i.seen) + ' · ' : 'เก็บข้อที่ยังไม่แน่น · ') + i.pool.length + ' ใบ</small></span></button>';
+    });
+    if (P.k) h += '<div class="small dim">ข้อใหม่วันละ ' + P.k + ' ข้อ จะเรียนครบ ' + P.left + ' ข้อที่เหลือทัน' + (T ? ' ' + thDate(T.useGoal ? T.goal : T.deadline) : '') + '</div>';
+    h += all ? '<div class="small">ครบแล้ว 🎉 พอแค่นี้ก็ได้ หรือจับฉลากทำเพิ่มข้างล่าง</div>' : '';
+    return h + '</div>';
+  }
+
   /* ---------- HOME ---------- */
   function home() {
     rollDay(); onKey = null;
     var h = head('NITI//LAW', null);
     h += petMini();
     var sug = suggestSubjects(), P = pace(null);
-    h += '<div class="pbox new"><div class="row"><b>🎲 วันนี้จับฉลากข้อ</b></div>' +
-      '<div class="small">' + (sug.length ? 'แนะนำวันนี้: <b>' + sug.map(function (s) { return s.code; }).join(' · ') + '</b> (ห่างนาน ใกล้สอบ หรือยังไม่เริ่ม) ทำจบหนึ่งข้อก็พอ' : 'ไม่มีข้อให้ทวน') + '</div>' +
-      '<button class="primary" id="draw">🎲 จับฉลาก 1 ข้อ ↵</button>' +
+    h += todayBox();
+    h += '<div class="pbox new"><div class="row"><b>🎲 อยากทำเพิ่ม? จับฉลาก</b></div>' +
+      '<div class="small">แอปสุ่มให้ 1 ข้อ (หนึ่งหัวข้อในวิชา ราว 10 ถึง 15 ใบ) ข้อที่ห่างนาน ใกล้สอบ หรือยังไม่เริ่ม จะออกบ่อยกว่า' + (sug.length ? ' · ตอนนี้ควรเป็น <b>' + sug.map(function (s) { return s.code; }).join(' · ') + '</b>' : '') + '</div>' +
+      '<button class="ghost" id="draw">🎲 จับฉลาก 1 ข้อ</button>' +
       (sug.length ? '<div class="row btns">' + sug.map(function (s) { return '<button class="ghost" data-draw="' + s.id + '">🎲 ' + s.code + '</button>'; }).join('') + '</div>' : '') + '</div>';
     h += '<div class="pbox rev"><div class="row"><b>🌱 เนื้อหาใหม่ทั้งหมด</b></div><div class="small">' + paceLine(P) + '</div>' +
       (P.T ? '<div class="small dim">เป้า ' + thDate(P.T.goal) + ' · เส้นตาย ' + thDate(P.T.deadline) + ' (40 วันก่อนสอบแรก ' + thDate(P.T.first) + ')</div>' : '') + '</div>';
@@ -460,11 +497,12 @@
     each('[data-draw]', function (el) { el.onclick = function () { go(el.getAttribute('data-draw')); }; });
     each('[data-unit]', function (el) { el.onclick = function () { unitPage(el.getAttribute('data-unit')); }; });
     each('[data-subj]', function (el) { el.onclick = function () { subject(el.getAttribute('data-subj')); }; });
+    bind('#tdue', function () { startSession(dueAll(), 'ทวนใบที่ถึงรอบ', home); });
     bind('#pet', function () { petRoom(); });
     bind('#think', function (e) { S.set.think = e.target.checked; save(); }, 'onchange');
     bind('#warn', function (e) { S.set.warn = e.target.checked; save(); home(); }, 'onchange');
     bind('#bk', backup); bind('#rs', restore);
-    onKey = function (e) { if (e.key === 'Enter') go(null); };
+    onKey = function (e) { if (e.key === 'Enter') { var f = V.querySelector('.titem:not(.ok)'); if (f) f.onclick(); else go(null); } };
   }
 
   /* ---------- UNIT page + session ---------- */

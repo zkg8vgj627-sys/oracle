@@ -162,3 +162,8 @@ details.scn > summary { font-size: 14px; }
 .chips button { margin: 3px 4px 3px 0; }
 .item { border-bottom: 1px dotted #3a2605; padding: 2px 0; }
 .item button { margin: 3px 0; padding: 6px 10px; }
+.pbox.today { border-color: #c9a24a; background: rgba(255,210,122,.05); }
+.pbox.today > .row b { color: #ffd27a; font-size: 17px; }
+.titem { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: rgba(0,0,0,.25); border: 1px solid #5a3b08; border-radius: 8px; padding: 8px 10px; margin: 6px 0; color: inherit; font: inherit; }
+.titem > span:first-child { font-size: 20px; line-height: 1.2; }
+.titem.ok { opacity: .55; border-style: dashed; }
