@@ -470,8 +470,7 @@
   function home() {
     rollDay(); onKey = null;
     var h = head('NITI//LAW', null);
-    if (inCastle()) h += '<button class="ghost castlebtn" id="castle">🏰 กลับปราสาท</button>';
-    h += petMini();
+    if (inCastle()) h += '<button class="ghost castlebtn" id="castle">🏰 กลับปราสาท</button>';   /* Arthur lives with Treasure Hunting now; NITI stays study-only */
     var sug = suggestSubjects(), P = pace(null);
     h += todayBox();
     h += '<div class="pbox new"><div class="row"><b>🎲 อยากทำเพิ่ม? จับฉลาก</b></div>' +
@@ -500,7 +499,6 @@
     each('[data-unit]', function (el) { el.onclick = function () { unitPage(el.getAttribute('data-unit')); }; });
     each('[data-subj]', function (el) { el.onclick = function () { subject(el.getAttribute('data-subj')); }; });
     bind('#tdue', function () { startSession(dueAll(), 'ทวนใบที่ถึงรอบ', home); });
-    bind('#pet', function () { if (inCastle()) location.href = '../castle/'; else petRoom(); });
     bind('#castle', function () { location.href = '../castle/'; });
     bind('#think', function (e) { S.set.think = e.target.checked; save(); }, 'onchange');
     bind('#warn', function (e) { S.set.warn = e.target.checked; save(); home(); }, 'onchange');
@@ -946,13 +944,13 @@
       var nx = drawUnit(null);
       if (nx && nx.id !== UM.id) h += '<button class="ghost" id="nextu">🎲 จับข้อต่อไป (ถ้ายังไหว)</button>';
     }
-    if (window.OW) { var w = OW.state(); h += '<div class="rbox">🪙 +' + coinsS + ' เหรียญ · รวม ' + w.coins + ' · 🔥 ' + w.streak.n + ' วัน<br><small>' + esc(w.pet.name || 'อาเธอร์') + ': ' + esc(petReply('study_done')) + '</small></div>'; }
+    if (window.OW) { var w = OW.state(); h += '<div class="rbox">🪙 +' + coinsS + ' เหรียญ · 🔥 ' + w.streak.n + ' วัน</div>'; }
     h += '<button class="primary" id="back">' + (RM || UM ? 'กลับ' : 'กลับหน้าแรก') + ' ↵</button>';
-    if (window.OW) h += '<button class="ghost" id="feed">🦇 ไปป้อนเลือดน้อง</button>';
+    if (window.OW && inCastle()) h += '<button class="ghost" id="feed">🏰 กลับปราสาท</button>';
     V.innerHTML = h;
     bind('#back', after);
     bind('#nextu', function () { var n = drawUnit(null); if (n) unitPage(n.id, true); });
-    bind('#feed', function () { petRoom(); });
+    bind('#feed', function () { location.href = '../castle/'; });
     onKey = function (e) { if (e.key === 'Enter') after(); };
   }
   function quit() { after(); }
@@ -984,7 +982,7 @@
     if (onKey) onKey(e);
   });
   load(); rollDay(); home();
-  window.NITI = { CARDS: CARDS, EXS: EXS, UNITS: UNITS, drawUnit: drawUnit, pace: pace, uinfo: uinfo, gradeElements: gradeElements, similarity: similarity, S: function () { return S; } };
+  window.NITI = { CARDS: CARDS, EXS: EXS, UNITS: UNITS, drawUnit: drawUnit, pace: pace, uinfo: uinfo, gradeElements: gradeElements, similarity: similarity, S: function () { return S; }, petRoom: function () { petRoom(); } };
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); });
