@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" manifest="offline.appcache">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#1a0716">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>เครื่องพยากรณ์ · Doomsday</title>
+<script src="wallet.js"></script>
 <style>
 :root {
   --bg1: #1a0716;
@@ -421,6 +422,7 @@ var DD = (function () {
       if (st.streak > st.best) { st.best = st.streak; }
       st.timeSum += ms; st.timeN += 1;
       if (!st.fastest || ms < st.fastest) { st.fastest = ms; }
+      if (window.OW) { try { OW.earn('oracle', ms < 10000 ? 4 : 3, 'ทายวันถูก ' + cur.d + '/' + cur.m + '/' + cur.y + (ms < 10000 ? ' (ไว)' : '')); } catch (e) {} }
     } else {
       st.streak = 0;
       st.missMonth[cur.m - 1] += 1;
@@ -524,6 +526,7 @@ var DD = (function () {
     h += '<div class="row"><div class="lbl">Day names on keys<small>turn off once 0–6 is in your head</small></div>' + tog('names', s.names) + '</div>';
     h += '<div class="row"><div class="lbl">Timer<small>shows seconds per date</small></div>' + tog('timer', s.timer) + '</div>';
     h += '<div class="row"><div class="lbl">Auto next<small>jump to a new date after a right answer</small></div>' + tog('autoNext', s.autoNext) + '</div>';
+    h += '<div class="row" style="display:block;"><div class="lbl">💾 Backup<small>copy this code to keep your stats, or paste one and tap restore</small></div><textarea id="bkTxt" rows="3" style="width:100%;font:12px monospace;">' + bkCode() + '</textarea><button class="danger" id="btnRestore" style="background:#3a2a10;">♻️ Restore from code</button><div id="bkMsg"></div></div>';
     h += '<button class="danger" id="btnReset">' + (resetArmed ? 'Tap again to wipe all stats' : 'Reset stats') + '</button>';
     h += '<div class="note">Keys: 0 Sun · 1 Mon · 2 Tue · 3 Wed · 4 Thu · 5 Fri · 6 Sat (7 also counts as Sunday). ' +
       'Century codes: 1800s 5 · 1900s 3 · 2000s 2 · 2100s 0. Stats stay on this phone only.</div>';
@@ -532,7 +535,7 @@ var DD = (function () {
 
   function onSheetClick(e) {
     var t = e.target;
-    while (t && t !== this && !t.getAttribute('data-close') && !t.getAttribute('data-set') && !t.getAttribute('data-tog') && t.id !== 'btnReset') { t = t.parentNode; }
+    while (t && t !== this && !t.getAttribute('data-close') && !t.getAttribute('data-set') && !t.getAttribute('data-tog') && t.id !== 'btnReset' && t.id !== 'btnRestore') { t = t.parentNode; }
     if (!t || t === this) { return; }
     if (t.getAttribute('data-close')) { closeSheets(); return; }
     if (t.getAttribute('data-set')) {
@@ -547,6 +550,11 @@ var DD = (function () {
       if (k === 'timer' && !answered) { newQuestion(); }
       return;
     }
+    if (t.id === 'btnRestore') {
+      try { var o = bkRead($('bkTxt').value); if (!o || !o.stats || !o.settings) { throw 0; } S = o; save(); S = load(); renderTop(); renderSettings(); $('bkMsg').textContent = '✓ restored'; }
+      catch (er) { $('bkMsg').textContent = 'That code did not work. Copy it again in full.'; }
+      return;
+    }
     if (t.id === 'btnReset') {
       if (!resetArmed) { resetArmed = true; renderSettings(); return; }
       var keep = S.settings;
@@ -555,7 +563,19 @@ var DD = (function () {
     }
   }
 
+
+  /* backup / restore (same code style as NITI and GEO//LORE, so the castle can move it in) */
+  function bkCode() { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
+  function bkRead(code) { return JSON.parse(decodeURIComponent(escape(atob(String(code).replace(/\s+/g, ''))))); }
+  function castleBtn() {
+    var on = false; try { on = !!localStorage.getItem('oracle-castle'); } catch (e) {}
+    if (!on) { return; }
+    var b = document.createElement('button'); b.className = 'iconbtn'; b.setAttribute('aria-label', 'Castle'); b.textContent = '🏰';
+    b.onclick = function () { location.href = 'castle/'; };
+    var st = $('btnStats'); st.parentNode.insertBefore(b, st);
+  }
   function bind() {
+    castleBtn();
     $('keys').addEventListener('click', function (e) {
       var t = e.target;
       while (t && t !== this && t.tagName !== 'BUTTON') { t = t.parentNode; }
