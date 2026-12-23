@@ -1,5 +1,5 @@
 // GEO//LORE offline cache. Bump VERSION whenever any file changes.
-var VERSION = 'geolore-v2';
+var VERSION = 'geolore-v3';
 /* Only ever delete our OWN old caches: oracle and pi live on the same site. */
 var FILES = ['./', 'index.html', 'style.css', 'map.js', 'content.js', 'app.js', 'manifest.json', 'icon-180.png'];
 self.addEventListener('install', function (e) {

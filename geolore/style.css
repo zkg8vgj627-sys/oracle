@@ -98,3 +98,12 @@ small { color: #1fb85a; font-size: 11px; }
 .nbi.open .nbb { display: block; }
 .testbox { border: 1px solid #39ff7a; padding: 9px; margin: 14px 0 6px; }
 textarea { width: 100%; background: #000; color: #39ff7a; border: 1px solid #39ff7a; font: 11px Menlo, monospace; }
+/* v3: today agenda + sets */
+.today { border: 1px solid #ffd23f; color: #ffd23f; padding: 7px 9px; margin: 6px 0; border-radius: 3px; }
+.today > b { letter-spacing: 1.5px; font-size: 11px; }
+.today ol { margin: 4px 0 2px; padding-left: 20px; }
+.today li { margin: 4px 0; }
+.today a { color: #ffd23f; text-decoration: underline; }
+.today .say { color: #39ff7a; }
+.tfoot { color: #9dffbd; font-size: 11px; margin-top: 4px; border-top: 1px dashed #1d6b36; padding-top: 4px; }
+.tfoot a { color: #9dffbd; }

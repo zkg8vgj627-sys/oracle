@@ -11,15 +11,54 @@
   var HOUR = 3600 * 1000, DAY = 24 * HOUR;
   var WAIT = { 1: 1 * DAY, 2: 3 * DAY };   // wait after reaching stage 1 / 2
   var FAIL_WAIT = 1 * HOUR;
+  // set reviews (v3): every SET_SIZE countries that turn green form a set
+  var SET_SIZE = 5;
+  var SET_FIRST = 1 * DAY;                   // first set review comes 1 day after the set forms
+  var SWAIT = { 1: 7 * DAY, 2: 30 * DAY };   // wait after a set reaches 1/3 and 2/3
 
   // ---------- state ----------
   var KEY = 'geolore.v1';
   var S = load();
+  if (!S.gOrder) S.gOrder = [];
+  if (!S.sets) S.sets = [];
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.c) return s; } catch (e) {}
     return { lang: 'en', c: {}, best: 0, streak: 0 };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  // v3 migration: only ADDS fields, never changes existing country progress
+  function migrate() {
+    if (!S.gOrder || !S.gOrder.push) S.gOrder = [];
+    if (!S.sets || !S.sets.push) S.sets = [];
+    syncSets();
+  }
+  // optional hook for a shared reward wrapper (does nothing unless one exists)
+  function reward(kind, info) {
+    try { if (window.CASTLE && typeof window.CASTLE.award === 'function') window.CASTLE.award('geolore', kind, info); } catch (e) {}
+  }
+  // add newly green countries to the green order, and form sets of SET_SIZE
+  function syncSets() {
+    var now = Date.now(), changed = false;
+    Object.keys(S.c).forEach(function (id) {
+      if (isGreen(id) && S.gOrder.indexOf(id) < 0) { S.gOrder.push(id); changed = true; }
+    });
+    while (S.gOrder.length >= (S.sets.length + 1) * SET_SIZE) {
+      var n = S.sets.length;
+      var ids = S.gOrder.slice(n * SET_SIZE, (n + 1) * SET_SIZE);
+      // a new set brings back the set that finished longest ago, for one more round
+      if (n > 0) {
+        var old = null;
+        S.sets.forEach(function (x) { if (x.stage >= 3 && !x.again && (!old || x.doneAt < old.doneAt)) old = x; });
+        if (old) { old.again = true; old.next = now; old.tries = 2; }
+      }
+      S.sets.push({ ids: ids, stage: 0, next: now + SET_FIRST, tries: 2, doneAt: 0, again: false, laps: 0 });
+      changed = true;
+    }
+    if (changed) save();
+  }
+  function setDue(x) { return (x.stage < 3 || x.again) && Date.now() >= x.next; }
+  function setLabel(x) { return t('set') + ' ' + (S.sets.indexOf(x) + 1); }
+  function setLevel(x) { return x.stage >= 3 ? (x.again ? '↻' : '✓') : '[' + x.stage + '/3]'; }
   function st(id) {
     if (!S.c[id]) S.c[id] = { stage: 0, next: 0, tries: 2, located: false, read: false, orange: false };
     return S.c[id];
@@ -53,7 +92,12 @@
       startsWith: 'Its English name starts with', of: 'of', randomPick: '🎲 Surprise me', moodAll: 'All',
       landNb: 'land', seaNb: 'across the sea', hours: 'h', mins: 'm', days: 'd', clearCut: 'Clear cross-outs',
       memo: 'Remember', noQuiz: 'Master a country first (3/3) to unlock this.', locateFirst: 'Find it on the map first',
-      skipFind: 'I already know where it is', yourAns: 'You said'
+      skipFind: 'I already know where it is', yourAns: 'You said',
+      today: 'TODAY', set: 'Set', setTest: 'Set review', setReady: 'review now', learnNew: 'Learn a new one',
+      fixOrange: 'Fix orange countries', allDone: 'All done for today.', nextUp: 'Next', setFill: 'Next set',
+      setPass: 'SET PASSED', setDone: 'SET COMPLETE', againNote: 'An old set came back for one more round.',
+      sets: 'SETS', setAgain: 'extra round', orangeDone: 'No more orange countries!', oneEach: 'One question per country. All must be right.',
+      setsNone: 'Turn countries green to build your first set.', moreLore: 'more countries need lessons first'
     },
     th: {
       tagline: 'แผนที่โลก // ภูมิรัฐศาสตร์', search: 'ค้นหาประเทศ…', ready: 'พร้อมเทสต์แล้ว', upcoming: 'เทสต์ถัดไป',
@@ -74,7 +118,12 @@
       startsWith: 'ชื่อภาษาอังกฤษขึ้นต้นด้วย', of: 'ของ', randomPick: '🎲 สุ่มให้หน่อย', moodAll: 'ทั้งหมด',
       landNb: 'ทางบก', seaNb: 'ข้ามทะเล', hours: 'ชม.', mins: 'นาที', days: 'วัน', clearCut: 'ล้างที่ตัดไว้',
       memo: 'ช่วยจำ', noQuiz: 'ต้องผ่านอย่างน้อย 1 ประเทศ (3/3) ก่อน', locateFirst: 'ตามหาบนแผนที่ก่อน',
-      skipFind: 'รู้แล้วว่าอยู่ไหน ข้ามเลย', yourAns: 'คุณตอบ'
+      skipFind: 'รู้แล้วว่าอยู่ไหน ข้ามเลย', yourAns: 'คุณตอบ',
+      today: 'วันนี้', set: 'เซ็ต', setTest: 'ทวนเซ็ต', setReady: 'ทวนได้เลย', learnNew: 'เรียนประเทศใหม่',
+      fixOrange: 'แก้ประเทศสีส้ม', allDone: 'วันนี้ครบแล้ว', nextUp: 'ถัดไป', setFill: 'เซ็ตถัดไป',
+      setPass: 'ผ่านเซ็ต', setDone: 'เซ็ตนี้จบรอบแล้ว', againNote: 'เซ็ตเก่ากลับมาให้ทวนอีกหนึ่งรอบ',
+      sets: 'เซ็ต', setAgain: 'รอบพิเศษ', orangeDone: 'ไม่มีประเทศสีส้มแล้ว!', oneEach: 'ประเทศละ 1 ข้อ ต้องถูกทุกข้อ',
+      setsNone: 'ทำประเทศให้เขียวเพื่อสร้างเซ็ตแรก', moreLore: 'ต้องเพิ่มบทเรียนประเทศอื่นก่อน'
     }
   };
   function t(k) { return T[S.lang][k] || T.en[k] || k; }
@@ -317,11 +366,7 @@
     var html = '';
     html += '<div class="bar"><b class="logo">GEO//LORE</b><span class="sp"></span><button class="mini" id="lang">' + (S.lang === 'en' ? 'TH' : 'EN') + '</button><button class="mini" id="bk">⛁</button></div>';
     html += '<div class="sub">&gt; ' + t('tagline') + ' · ' + explored + ' ' + t('explored') + ' · ' + greens.length + ' ' + t('masteredN') + '<span class="cur">_</span></div>';
-    if (ready.length) {
-      html += '<div class="alert">⏰ ' + t('ready') + ': ' + ready.map(function (id) { return '<a data-go="' + id + '">' + esc(nm(id)) + ' [' + S.c[id].stage + '/3]</a>'; }).join(' · ') + '</div>';
-    } else if (upcoming) {
-      html += '<div class="note">' + t('upcoming') + ': ' + esc(nm(upcoming)) + ' [' + S.c[upcoming].stage + '/3] · ' + dur(S.c[upcoming].next - now) + '</div>';
-    }
+    html += agendaHtml(ready, upcoming, now);
     html += '<div class="ac"><input id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="' + t('search') + '"><ul id="ql"></ul></div>';
     html += '<div class="chips"><button class="chip' + (!mood ? ' on' : '') + '" data-mood="">' + t('moodAll') + '</button>' +
       MOODS.map(function (m) { return '<button class="chip' + (mood === m.key ? ' on' : '') + '" data-mood="' + m.key + '">' + m.icon + ' ' + L(m) + '</button>'; }).join('') + '</div>';
@@ -349,6 +394,42 @@
       openCountry(pool[Math.floor(Math.random() * pool.length)]);
     };
     $('#mq').onclick = masteredQuiz;
+    on('[data-set]', function () { runSet(+this.getAttribute('data-set')); });
+    if ($('#fixor')) $('#fixor').onclick = orangeFix;
+  }
+
+  // ---------- TODAY (daily agenda) ----------
+  function agendaHtml(ready, upcoming, now) {
+    var items = [];
+    // 1. country tests that are due
+    ready.forEach(function (id) { items.push('<a data-go="' + id + '">🧪 ' + esc(nm(id)) + ' [' + S.c[id].stage + '/3]</a>'); });
+    // 2. set reviews that are due
+    S.sets.forEach(function (x, i) {
+      if (setDue(x)) items.push('<a data-set="' + i + '">📦 ' + t('setTest') + ' ' + (i + 1) + ' ' + setLevel(x) + (x.again ? ' · ' + t('setAgain') : '') + '</a>');
+    });
+    // 3. orange countries to fix
+    var oranges = Object.keys(S.c).filter(function (id) { return isGreen(id) && S.c[id].orange && LORE[id]; });
+    if (oranges.length) items.push('<a id="fixor">🟧 ' + t('fixOrange') + ' (' + oranges.length + ')</a>');
+    // 4. one new country to learn
+    var fresh = Object.keys(LORE).filter(function (id) { var s = S.c[id]; return !s || !s.read; });
+    if (fresh.length) items.push('<a data-go="' + fresh[0] + '">✨ ' + t('learnNew') + ': ' + esc(nm(fresh[0])) + '</a>');
+    var html = '<div class="today"><b>' + t('today') + '</b>';
+    if (items.length) html += '<ol>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>';
+    else html += '<div class="say">✓ ' + t('allDone') + '</div>';
+    // what comes next (country test or set review)
+    var nx = null, nxt = 0;
+    if (upcoming) { nx = esc(nm(upcoming)) + ' [' + S.c[upcoming].stage + '/3]'; nxt = S.c[upcoming].next; }
+    S.sets.forEach(function (x, i) {
+      if ((x.stage < 3 || x.again) && x.next > now && (!nx || x.next < nxt)) { nx = t('setTest') + ' ' + (i + 1) + ' ' + setLevel(x); nxt = x.next; }
+    });
+    var foot = [];
+    if (nx && !ready.length) foot.push(t('nextUp') + ': ' + nx + ' · ' + dur(nxt - now));
+    var filled = S.gOrder.length - S.sets.length * SET_SIZE;
+    var room = Object.keys(LORE).length - S.sets.length * SET_SIZE;
+    foot.push(t('setFill') + ': ' + filled + '/' + SET_SIZE + (room < SET_SIZE ? ' · ' + t('moreLore') : ''));
+    if (S.sets.length) foot.push(t('sets') + ': ' + S.sets.map(function (x, i) { return '<a data-set="' + i + '">' + (i + 1) + ' ' + setLevel(x) + '</a>'; }).join(' · '));
+    html += '<div class="tfoot">' + foot.join('<br>') + '</div></div>';
+    return html;
   }
 
   function openCountry(id) {
@@ -626,10 +707,15 @@
         s.stage += 1; s.tries = 2;
         s.next = s.stage < 3 ? now + WAIT[s.stage] : 0;
         if (s.stage >= 3) s.orange = false;
-        save(); paintBase(); mark(id, 'focus');
+        save(); var nSets = S.sets.length, nAgain = S.sets.filter(function (x) { return x.again; }).length; syncSets(); paintBase(); mark(id, 'focus');
+        reward('test', { id: id, stage: s.stage });
         html = '<div class="big gr">✓ ' + t('pass') + ' [' + s.stage + '/3]</div><div class="say">' + t('allRight') + '</div>';
         if (s.stage < 3) html += '<div class="note">' + t('comeBack') + ' ' + dur(s.next - now) + ' ⏰</div>';
         else html += '<div class="big gr">🟩 ' + t('testDone') + '!</div>';
+        if (S.sets.length > nSets) {
+          html += '<div class="alert">📦 ' + setLabel(S.sets[S.sets.length - 1]) + ' · ' + S.sets[S.sets.length - 1].ids.map(nm).map(esc).join(', ') + '</div>';
+          if (S.sets.filter(function (x) { return x.again; }).length > nAgain) html += '<div class="note">↻ ' + t('againNote') + '</div>';
+        }
       } else {
         s.tries -= 1;
         html = '<div class="big rdx">✗ ' + t('fail') + ' (' + right + '/' + qs.length + ')</div>';
@@ -648,6 +734,93 @@
       $('#hm').onclick = home;
     }
     next();
+  }
+
+  // ---------- SET REVIEW ----------
+  function runSet(i) {
+    var x = S.sets[i];
+    if (!x) { home(); return; }
+    current = function () { runSet(i); };
+    var head0 = '<b>' + setLabel(x) + '</b><span class="sp"></span>' + setLevel(x);
+    if (!setDue(x)) {
+      setMapSize('home'); clearMarks(); x.ids.forEach(function (id) { mark(id, 'focus'); }); zoomTo(x.ids, 0.2);
+      var msg = x.stage >= 3 && !x.again ? '✓ ' + t('setDone') : t('testIn') + ' ' + dur(x.next - Date.now());
+      h('<div class="bar">' + head0 + '</div><div class="say">' + x.ids.map(nm).map(esc).join(' · ') + '</div><div class="note">' + msg + '</div>' +
+        '<div class="row"><button class="btn" id="hm">' + t('home') + '</button></div>');
+      $('#hm').onclick = home; return;
+    }
+    var qs = shuffle(x.ids.filter(function (id) { return LORE[id] && LORE[id].quiz.length; })).map(function (id) {
+      var qz = LORE[id].quiz; return { q: qz[Math.floor(Math.random() * qz.length)], c: id };
+    });
+    var k = 0, right = 0, wrongIds = [];
+    function head() { return '<b>' + setLabel(x) + '</b><span class="sp"></span>' + t('q') + ' ' + (k + 1) + '/' + qs.length + ' · ' + setLevel(x); }
+    function next() {
+      if (k >= qs.length) return finish();
+      var it = qs[k];
+      ask(it.q, head(), function (ok, picked, tapped) {
+        var s = S.c[it.c];
+        if (ok) { right++; if (s) s.orange = false; }
+        else { wrongIds.push(it.c); if (s) s.orange = true; }
+        save();
+        feedback(ok, it.q, it.c, picked, tapped, head(), function () { k++; next(); });
+      });
+    }
+    function finish() {
+      var now = Date.now(), html, all = right === qs.length;
+      paintBase(); x.ids.forEach(function (id) { mark(id, 'focus'); }); zoomTo(x.ids, 0.2); setMapSize('home');
+      if (all) {
+        x.tries = 2;
+        if (x.stage >= 3) { x.again = false; x.laps = (x.laps || 0) + 1; x.doneAt = now; x.next = 0; }
+        else {
+          x.stage += 1;
+          if (x.stage >= 3) { x.doneAt = now; x.next = 0; x.laps = (x.laps || 0) + 1; } else x.next = now + SWAIT[x.stage];
+        }
+        save(); reward('set', { set: i + 1, stage: x.stage, laps: x.laps });
+        html = '<div class="big gr">✓ ' + t('setPass') + ' ' + setLevel(x) + '</div><div class="say">' + t('allRight') + '</div>';
+        if (x.stage < 3) html += '<div class="note">' + t('comeBack') + ' ' + dur(x.next - now) + ' ⏰</div>';
+        else html += '<div class="big gr">📦 ' + t('setDone') + '</div>';
+      } else {
+        x.tries -= 1;
+        html = '<div class="big rdx">✗ ' + t('fail') + ' (' + right + '/' + qs.length + ')</div>';
+        html += '<div class="say"><span class="or">●</span> ' + wrongIds.map(nm).map(esc).join(', ') + '</div>';
+        if (x.tries > 0) {
+          save();
+          html += '<div class="row"><button class="btn on" id="again">' + t('retry') + '</button></div>';
+        } else {
+          if (x.stage < 3) x.stage = Math.max(0, x.stage - 1);
+          x.tries = 2; x.next = now + FAIL_WAIT; save();
+          html += '<div class="note">' + t('stepBack') + ' (' + dur(FAIL_WAIT) + ') → ' + setLevel(x) + '</div>';
+        }
+      }
+      html += '<div class="row"><button class="btn" id="hm">' + t('home') + '</button></div>';
+      h('<div class="bar"><b>' + setLabel(x) + '</b></div>' + html);
+      if ($('#again')) $('#again').onclick = function () { runSet(i); };
+      $('#hm').onclick = home;
+    }
+    h('<div class="bar">' + head0 + '</div><div class="say">' + t('oneEach') + '</div><div class="say">' + x.ids.map(nm).map(esc).join(' · ') + '</div>' +
+      (x.tries < 2 ? '<div class="note">' + t('retry') + '</div>' : '') +
+      '<div class="row"><button class="btn on" id="go">' + t('test') + '</button><button class="btn" id="hm">' + t('home') + '</button></div>');
+    setMapSize('home'); clearMarks(); x.ids.forEach(function (id) { mark(id, 'focus'); }); zoomTo(x.ids, 0.2);
+    $('#go').onclick = next; $('#hm').onclick = home;
+  }
+
+  // ---------- FIX ORANGE ----------
+  function orangeFix() {
+    current = orangeFix;
+    var list = Object.keys(S.c).filter(function (id) { return isGreen(id) && S.c[id].orange && LORE[id]; });
+    if (!list.length) {
+      setMapSize('home'); clearMarks();
+      h('<div class="bar"><b>' + t('fixOrange') + '</b></div><div class="big gr">✓ ' + t('orangeDone') + '</div><div class="row"><button class="btn" id="hm">' + t('home') + '</button></div>');
+      $('#hm').onclick = home; return;
+    }
+    var id = list[Math.floor(Math.random() * list.length)], qz = LORE[id].quiz, q = qz[Math.floor(Math.random() * qz.length)];
+    var head = '<button class="mini" id="hm2">' + t('home') + '</button><span class="sp"></span>🟧 ' + list.length;
+    ask(q, head, function (ok, picked, tapped) {
+      S.c[id].orange = !ok; save();
+      feedback(ok, q, id, picked, tapped, head, orangeFix);
+      var b = view.querySelector('#hm2'); if (b) b.onclick = home;
+    });
+    var b = view.querySelector('#hm2'); if (b) b.onclick = home;
   }
 
   // ---------- MASTERED QUIZ ----------
@@ -693,7 +866,7 @@
     $('#rs').onclick = function () {
       try {
         var o = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))));
-        if (!o || !o.c) throw 0; S = o; save(); $('#msg').innerHTML = '<div class="big gr">' + t('restored') + '</div>';
+        if (!o || !o.c) throw 0; S = o; migrate(); save(); $('#msg').innerHTML = '<div class="big gr">' + t('restored') + '</div>';
       } catch (e) { $('#msg').innerHTML = '<div class="flash">' + t('bad') + '</div>'; }
     };
   }
@@ -706,6 +879,7 @@
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
 
+  migrate();
   paintBase();
   home();
 })();
