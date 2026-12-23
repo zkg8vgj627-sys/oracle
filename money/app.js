@@ -6,6 +6,7 @@
    iOS 12 safe: ES5 only */
 (function () {
   'use strict';
+  window.OW_NO_TOAST = true;   /* Arthur lives in this app: it shows coins itself */
   var KEY = 'vault-v1', DAY = 86400000;
   var V = document.getElementById('view'), FX = document.getElementById('fx');
   var S, BLESS = '';
@@ -241,7 +242,7 @@
   function header() {
     var w = wallet();
     var purse = w ? '🪙 ' + w.coins + '<small>🔥 ' + w.streak.n + ' วัน · ' + esc(w.pet.nick || 'อาเธอร์') + ' ' + (w.mood === 'sleep' ? '💤' : w.mood === 'sad' ? '🥺' : w.mood === 'happy' ? '😊' : '🦇') + '</small>' : '<small>ยังไม่เจอกระเป๋าเหรียญ</small>';
-    return '<div class="top"><div class="brand">✦ TREASURE HUNTING</div><div class="purse">' + purse + '</div></div>';
+    return '<div class="top"><div class="brand">✦ TREASURE HUNTING</div><div class="purse" id="purse">' + purse + '</div></div>';
   }
   var COIN_SH = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e8c77a" stroke="#a8823c" stroke-width="2"/><circle cx="20" cy="20" r="14" fill="none" stroke="#fff3c8" stroke-width="1" opacity=".7"/><path d="M20 9 L29 12 Q29 24 20 31 Q11 24 11 12 Z" fill="#c9a25a" stroke="#8a6a2a" stroke-width="1.2"/><path d="M20 13 L20 27 M15 18 L25 18" stroke="#fff3c8" stroke-width="1.6"/></svg>';
   var COIN_TH = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#f2a7c3" stroke="#c9355f" stroke-width="2"/><circle cx="20" cy="20" r="14" fill="none" stroke="#fff" stroke-width="1" opacity=".55"/><path d="M11 19 Q15 13 20 17 Q25 13 29 19 Q25 22 20 21 Q15 22 11 19 Z" fill="#e0457a"/><path d="M12 20 Q20 30 28 20 Q20 25 12 20 Z" fill="#b8284f"/></svg>';
@@ -285,7 +286,7 @@
         '<button class="gold wide" id="go">เสร็จแล้ว เริ่มล่าสมบัติ!</button></div>'
         : '<div class="arthur">' + esc(nick()) + ': ' + esc(say || line('hello')) + '</div>') +
       shieldCard() + thiefCard() +
-      (inCastle() ? '<button class="ghost wide" id="castle">🏰 กลับปราสาท</button>' : '') +
+      '<button class="ghost wide castle" id="castle">🦇 ไปหา' + esc(nick()) + 'ที่ปราสาท</button>' +   /* Arthur lives here now: the castle opens inside this icon */
       '<button class="ghost wide" id="set">⚙ ตั้งค่า · แก้ตัวเลข · สำรองข้อมูล</button>' +
       '<p class="note">ได้เหรียญเฉพาะช่องใหม่ ถอยแล้วแตะใหม่จะไม่ได้ซ้ำ · ครบม้วนหรือครบสิบใบได้โบนัส</p>';
     each('[data-tok]', function (el) {
@@ -305,6 +306,7 @@
     bind('#tu', function () { undo('thief'); });
     bind('#set', function () { setup(); });
     bind('#castle', function () { location.href = '../castle/'; });
+    bind('#purse', function () { location.href = '../castle/'; });
   }
   /* start mode: tap coin i to say "I have i+1 already"; tap the last filled coin again to go one down */
   function mark(k, i) {
