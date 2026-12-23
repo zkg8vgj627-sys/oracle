@@ -1,6 +1,6 @@
 // GEO//LORE offline cache. Bump VERSION whenever any file changes.
 // v4: network first. On Wi-Fi the app always gets the newest files; offline it falls back to the saved copy.
-var VERSION = 'geolore-v4';
+var VERSION = 'geolore-v5';
 /* Only ever delete our OWN old caches: castle, oracle, niti, pi and geolore live on the same site. */
 var FILES = ['./', 'index.html', 'style.css', 'map.js', 'content.js', 'app.js', 'wallet.js', 'manifest.json', 'icon-180.png'];
 self.addEventListener('install', function (e) {
