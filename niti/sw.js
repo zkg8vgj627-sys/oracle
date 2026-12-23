@@ -1,7 +1,7 @@
 // NITI//LAW offline cache. Bump VERSION whenever any file changes.
-var VERSION = 'niti-v2';
+var VERSION = 'niti-v3';
 /* Only ever delete our OWN old caches: oracle, pi and geolore live on the same site. */
-var FILES = ['./', 'index.html', 'style.css', 'cards.js', 'app.js', 'manifest.json', 'icon-180.png'];
+var FILES = ['./', 'index.html', 'style.css', 'cards.js', 'story.js', 'wallet.js', 'app.js', 'manifest.json', 'icon-180.png'];
 self.addEventListener('install', function (e) {
   /* fetch each file with ?v= so a new version never caches an old copy from the browser cache */
   e.waitUntil(caches.open(VERSION).then(function (c) {

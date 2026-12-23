@@ -1,10 +1,12 @@
 CACHE MANIFEST
-# niti v2
+# niti v3
 
 CACHE:
 index.html
 style.css
 cards.js
+story.js
+wallet.js
 app.js
 manifest.json
 icon-180.png
