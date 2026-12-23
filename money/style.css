@@ -1,0 +1,103 @@
+/* VAULT · velvet, gold and rose, same family as the oracle */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; color: #f8ecf2; font: 16px/1.55 "Thonburi", -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+body { min-height: 100%; padding: env(safe-area-inset-top) 0 40px;
+  background: #14050f;
+  background-image: -webkit-radial-gradient(50% 0%, circle, #4a1236 0%, #2a0a22 45%, #14050f 100%);
+  background-image: radial-gradient(circle at 50% 0%, #4a1236 0%, #2a0a22 45%, #14050f 100%);
+  background-attachment: fixed; }
+#view { max-width: 560px; margin: 0 auto; padding: 8px 14px; }
+.top { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between; -webkit-box-align: center; -webkit-align-items: center; align-items: center; padding: 8px 0 10px; border-bottom: 1px solid #571a3f; margin-bottom: 10px; }
+.brand { color: #e8c77a; letter-spacing: 3px; font-weight: bold; text-shadow: 0 0 10px rgba(232,199,122,.45); }
+.purse { font-size: 14px; color: #e8c77a; text-align: right; }
+.purse small { color: #c9a8bb; display: block; }
+.arthur { font-size: 14px; color: #f2a7c3; border-left: 3px solid #f2a7c3; padding: 6px 10px; margin: 6px 0 12px; background: rgba(242,167,195,.06); border-radius: 0 8px 8px 0; }
+.vault { border: 1px solid #571a3f; border-radius: 14px; padding: 12px 14px 14px; margin: 12px 0; background: rgba(87,26,63,.28); }
+.vault.shield { border-color: #7a5a24; }
+.vhead { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; }
+.pic { width: 124px; height: 145px; -webkit-flex: 0 0 124px; flex: 0 0 124px; margin-right: 12px; border-radius: 12px; overflow: hidden; }
+.pic svg { width: 100%; height: 100%; display: block; }
+.pic.bless { -webkit-animation: glow 1.4s ease-out; animation: glow 1.4s ease-out; }
+.thief .pic.bless { -webkit-animation: wink 0.9s ease-out; animation: wink 0.9s ease-out; }
+@-webkit-keyframes glow { 0% { box-shadow: 0 0 0 rgba(255,233,168,0); } 30% { box-shadow: 0 0 28px 8px rgba(255,233,168,.85); } 100% { box-shadow: 0 0 0 rgba(255,233,168,0); } }
+@keyframes glow { 0% { box-shadow: 0 0 0 rgba(255,233,168,0); } 30% { box-shadow: 0 0 28px 8px rgba(255,233,168,.85); } 100% { box-shadow: 0 0 0 rgba(255,233,168,0); } }
+@-webkit-keyframes wink { 0% { -webkit-transform: rotate(0); } 30% { -webkit-transform: rotate(-6deg) scale(1.05); } 60% { -webkit-transform: rotate(5deg); } 100% { -webkit-transform: rotate(0); } }
+@keyframes wink { 0% { transform: rotate(0); } 30% { transform: rotate(-6deg) scale(1.05); } 60% { transform: rotate(5deg); } 100% { transform: rotate(0); } }
+.blessing { color: #ffe9a8; font-style: italic; }
+.vname { color: #e8c77a; font-size: 19px; }
+.vsub { color: #c9a8bb; font-size: 13px; }
+.count { font-size: 34px; color: #f8ecf2; font-weight: bold; margin: 4px 0 0; }
+.count small { font-size: 15px; color: #c9a8bb; font-weight: normal; }
+.bar { height: 8px; background: #2a0a22; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.bar i { display: block; height: 100%; background: #e8c77a; box-shadow: 0 0 8px #e8c77a; -webkit-transition: width .6s; transition: width .6s; }
+.thief .bar i { background: #f2a7c3; box-shadow: 0 0 8px #f2a7c3; }
+.pace { font-size: 13px; color: #8fe3b0; margin: 4px 0; }
+.pace.dim { color: #c9a8bb; }
+.rolls { margin: 8px 0 4px; line-height: 0; }
+.roll { display: inline-block; width: 26px; height: 26px; margin: 0 4px 6px 0; border-radius: 50%; border: 1px dashed #7a5a24; position: relative; overflow: hidden; vertical-align: top; }
+.roll.full { border: 1px solid #e8c77a; background: #e8c77a; box-shadow: 0 0 6px rgba(232,199,122,.7); }
+.roll.part i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(232,199,122,.55); }
+.notes { font-size: 13px; color: #c9a8bb; margin: 2px 0 6px; }
+.notes b { color: #e8c77a; }
+.kisses { margin: 8px 0 4px; font-size: 19px; line-height: 1.5; word-wrap: break-word; }
+.kisses span { display: inline-block; width: 26px; text-align: center; }
+.kisses .empty { color: #571a3f; font-size: 13px; }
+.btns { display: -webkit-box; display: -webkit-flex; display: flex; margin-top: 6px; }
+.btns button { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; margin-right: 8px; }
+.btns button:last-child { margin-right: 0; -webkit-box-flex: 0; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+button { font: inherit; color: #f8ecf2; background: transparent; border: 1px solid #7a3a62; border-radius: 10px; padding: 11px 12px; margin: 4px 0; }
+button:active { background: #3a0d2a; }
+button.gold { background: #e8c77a; color: #2a0a22; border-color: #e8c77a; font-weight: bold; }
+button.rose { background: #f2a7c3; color: #2a0a22; border-color: #f2a7c3; font-weight: bold; }
+button.ghost { border-color: #571a3f; color: #c9a8bb; }
+button.wide { display: block; width: 100%; }
+h3 { font-size: 14px; color: #e8c77a; font-weight: normal; letter-spacing: 1px; border-bottom: 1px dashed #571a3f; padding-bottom: 4px; margin: 20px 0 8px; }
+.log { font-size: 13px; color: #c9a8bb; }
+.log div { padding: 4px 0; border-bottom: 1px dotted #3a0d2a; }
+label { display: block; font-size: 14px; color: #c9a8bb; margin-top: 10px; }
+input[type=number], input[type=text], textarea { display: block; width: 100%; font: 16px "Thonburi", sans-serif; color: #f8ecf2; background: #1a0716; border: 1px solid #7a3a62; border-radius: 8px; padding: 9px; margin: 4px 0; -webkit-appearance: none; }
+textarea { min-height: 70px; font-size: 12px; }
+.note { font-size: 13px; color: #c9a8bb; margin: 6px 0; }
+.toast { position: fixed; left: 50%; top: 40%; -webkit-transform: translate(-50%,-50%); transform: translate(-50%,-50%); background: rgba(26,7,22,.95); border: 1px solid #e8c77a; color: #f8ecf2; border-radius: 16px; padding: 18px 22px; text-align: center; z-index: 30; max-width: 86%; -webkit-animation: pop .35s; animation: pop .35s; }
+.toast b { display: block; color: #e8c77a; font-size: 22px; margin-bottom: 4px; }
+.toast small { color: #f2a7c3; }
+.mini { position: fixed; left: 50%; bottom: 60px; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: rgba(26,7,22,.92); border: 1px solid #7a3a62; border-radius: 20px; padding: 8px 16px; z-index: 30; font-size: 14px; white-space: nowrap; }
+@-webkit-keyframes pop { from { -webkit-transform: translate(-50%,-50%) scale(.6); opacity: 0; } to { -webkit-transform: translate(-50%,-50%) scale(1); opacity: 1; } }
+@keyframes pop { from { transform: translate(-50%,-50%) scale(.6); opacity: 0; } to { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
+#fx { position: fixed; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; overflow: hidden; z-index: 20; }
+#fx i { position: absolute; width: 8px; height: 12px; border-radius: 2px; opacity: 1; }
+#fx i.spark { width: 6px; height: 6px; border-radius: 50%; }
+
+/* round tokens she taps herself */
+.toks { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 10px -3px 4px; }
+.tok { position: relative; width: 46px; height: 46px; margin: 3px; padding: 0; border-radius: 50%; border: 1.5px dashed #7a3a62; background: rgba(26,7,22,.5); overflow: hidden; color: #7a5a6c; font-size: 12px; }
+.shield .tok { border-color: #7a5a24; color: #8a6a3a; }
+.tok span { position: relative; z-index: 1; }
+.tok svg { width: 100%; height: 100%; display: block; }
+.tok.on { border: 0; background: transparent; box-shadow: 0 0 8px rgba(232,199,122,.55); }
+.thief .tok.on { box-shadow: 0 0 8px rgba(242,167,195,.6); }
+.tok.next { border-style: solid; -webkit-animation: breathe 1.8s ease-in-out infinite; animation: breathe 1.8s ease-in-out infinite; }
+.shield .tok.next { border-color: #e8c77a; color: #e8c77a; }
+.thief .tok.next { border-color: #f2a7c3; color: #f2a7c3; }
+.tok.part i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(232,199,122,.5); }
+@-webkit-keyframes breathe { 50% { -webkit-transform: scale(1.08); } }
+@keyframes breathe { 50% { transform: scale(1.08); } }
+.hint2 { font-size: 13px; color: #c9a8bb; margin-top: 8px; }
+.hint2 .undo { float: right; padding: 4px 10px; margin: -4px 0 0 8px; font-size: 13px; }
+/* blessing pop-up */
+.blesscard { position: fixed; left: 50%; top: 50%; width: 300px; max-width: 88%; -webkit-transform: translate(-50%,-50%); transform: translate(-50%,-50%); z-index: 40; text-align: center;
+  background: #2a0a22; border: 1px solid #e8c77a; border-radius: 22px; padding: 16px 18px 12px; box-shadow: 0 0 40px rgba(232,199,122,.45), 0 10px 40px rgba(0,0,0,.6); -webkit-animation: pop .4s; animation: pop .4s; }
+.blesscard.thief { border-color: #f2a7c3; box-shadow: 0 0 40px rgba(242,167,195,.45), 0 10px 40px rgba(0,0,0,.6); }
+.bpic { width: 150px; height: 175px; margin: 0 auto 6px; border-radius: 16px; overflow: hidden; }
+.bpic svg { width: 100%; height: 100%; display: block; }
+.bwho { font-size: 12px; color: #c9a8bb; letter-spacing: 1px; }
+.blesscard b { display: block; color: #e8c77a; font-size: 21px; margin: 2px 0 6px; }
+.blesscard.thief b { color: #f2a7c3; }
+.blesscard p { margin: 0 0 8px; font-size: 16px; line-height: 1.5; color: #f8ecf2; }
+.blesscard small { display: block; color: #e8c77a; font-size: 14px; }
+.tapclose { font-size: 11px; color: #8a6a7c; margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .tok.next, .blesscard, .pic.bless { -webkit-animation: none; animation: none; } }
+
+.startbox { border: 1px solid #e8c77a; border-radius: 14px; padding: 12px 14px; margin: 6px 0 12px; background: rgba(232,199,122,.08); font-size: 15px; line-height: 1.6; }
+.startbox b { display: block; color: #e8c77a; font-size: 18px; margin-bottom: 4px; }
+.startbox small { display: block; color: #c9a8bb; margin: 4px 0 2px; }
