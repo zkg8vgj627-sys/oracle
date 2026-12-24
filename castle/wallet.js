@@ -50,7 +50,7 @@
   function read() {
     var w; try { w = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { w = null; }
     if (!w || typeof w !== 'object' || !w.pet) w = blank();
-    if (!w.days) w.days = {}; if (!w.inv) w.inv = {}; if (!w.decor) w.decor = []; if (!w.outfit) w.outfit = []; if (!w.log) w.log = [];
+    if (!w.days) w.days = {}; if (!w.inv) w.inv = {}; if (!w.decor) w.decor = []; if (!w.outfit) w.outfit = []; if (!w.log) w.log = []; if (!w.own) w.own = {};
     if (!w.pet.chat) w.pet.chat = [];
     return w;
   }
@@ -125,9 +125,15 @@
     if (!it || w.coins < it.price) return false;
     w.coins -= it.price;
     w.log.unshift({ t: now(), app: 'shop', n: -it.price, why: it.icon + ' ' + it.name }); w.log = w.log.slice(0, LOG_MAX);
-    if (it.decor) { if (w.decor.indexOf(id) < 0) w.decor.push(id); else w.inv[id] = (w.inv[id] || 0) + 1; }
-    else if (it.outfit) { if (w.outfit.indexOf(id) < 0) w.outfit.push(id); }
-    else w.inv[id] = (w.inv[id] || 0) + 1;
+    /* everything can be bought again; decor and outfits keep a count (own) of how many she has */
+    if (it.decor || it.outfit) {
+      var list = it.decor ? w.decor : w.outfit, had = list.indexOf(id) > -1;
+      if (!w.own) w.own = {};
+      if (!w.own[id]) w.own[id] = had ? 1 + (it.decor ? (w.inv[id] || 0) : 0) : 0;   /* older saves: owned once, extra decor sat in inv */
+      w.own[id] += 1;
+      if (!had) list.push(id);
+    }
+    if (!(it.decor || it.outfit)) w.inv[id] = (w.inv[id] || 0) + 1;
     write(w); return true;
   }
   function use(id) {
@@ -143,7 +149,7 @@
     write(w); return wish ? 'wish' : true;
   }
   function setName(n, nick) { var w = read(); w.pet.name = String(n || '').slice(0, 30); if (nick) w.pet.nick = String(nick).slice(0, 20); write(w); }
-  function say(who, text) { var w = read(); w.pet.chat.push([who, text, now()]); w.pet.chat = w.pet.chat.slice(-30); write(w); }
+  function say(who, text) { var w = read(); w.pet.chat.push([who, text, now()]); w.pet.chat = w.pet.chat.slice(-20); write(w); }
   function state() { var w = tick(read()); write(w); w.streak = streak(w); w.mood = mood(w.pet, w); w.HP_MAX = HP_MAX; return w; }
   /* today's wish: something to eat or drink, picked once a day when asked */
   function wish() {

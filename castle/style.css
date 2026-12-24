@@ -30,7 +30,7 @@ h3 { color: #e8c77a; font-size: 16px; margin: 18px 0 6px; }
 .door .di { font-size: 24px; display: block; }
 .door b { display: block; color: #f6d99a; }
 .door small { color: #a88f6a; }
-.chat { max-height: 260px; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 10px 0 6px; padding: 4px; }
+.chat { max-height: 230px; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 10px 0 6px; padding: 4px; }
 .bub { max-width: 82%; margin: 5px 0; padding: 8px 11px; border-radius: 14px; font-size: 15px; line-height: 1.35; }
 .bub.pet { background: #3a1430; border-bottom-left-radius: 4px; }
 .bub.me { background: #5a4410; margin-left: auto; border-bottom-right-radius: 4px; }
@@ -62,3 +62,4 @@ textarea { width: 100%; font: 13px monospace; color: #f3e6d0; background: #1d081
 .rn.neg { color: #9a2a3a; }
 .rl.tot span:last-child { width: 80px; flex: none; text-align: right; font-weight: 700; }
 .door.soon { opacity: .45; border-style: dashed; }
+.buy { white-space: nowrap; } .decor sup { font-size: 10px; color: #e8c77a; }

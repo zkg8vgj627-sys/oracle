@@ -28,6 +28,7 @@
   function thDay(t) { return new Date(t).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }); }
   function go(url) { location.href = url; }
   function today() { return OW.dk(Date.now()); }
+  function owned(w, id) { var o = (w.own || {})[id]; if (o) return o; var it = OW.item(id); if (!it) return 0; var had = (it.decor ? w.decor : w.outfit).indexOf(id) > -1; return had ? 1 + (it.decor ? (w.inv[id] || 0) : 0) : 0; }
 
   /* ---------- what Arthur calls her: เอส by default, แม่ once she calls herself แม่ ---------- */
   function me() { var w = OW.state(); return w.pet.callMe || 'เอส'; }
@@ -122,7 +123,7 @@
     var fit = w.outfit.map(function (id) { var it = OW.item(id); return it ? it.icon : ''; }).join('');
     var dayCoins = w.days[today()] || {};
     var h = '<div class="top"><span class="brand">🏰 ปราสาทอาเธอร์</span><span class="clock">' + hhmm(Date.now()) + '</span></div>';
-    h += '<div class="castle ' + w.mood + '"><div class="decor">' + w.decor.map(function (id) { var it = OW.item(id); return it ? it.icon : ''; }).join(' ') + '</div>' +
+    h += '<div class="castle ' + w.mood + '"><div class="decor">' + w.decor.map(function (id) { var it = OW.item(id), n = owned(w, id); return it ? it.icon + (n > 1 ? '<sup>×' + n + '</sup>' : '') : ''; }).join(' ') + '</div>' +
       '<div class="pbig">' + (FACE[w.mood] || '🧛\u200d♂️') + fit + '</div><div class="pname">' + esc(p.name) + '</div><div class="hp">' + hp + '</div>' +
       '<div class="small">' + esc(p.nick || 'อาเธอร์') + ' · ' + (MOOD[w.mood] || 'เฉย ๆ') + ' · 🪙 ' + w.coins + ' · 🔥 ' + w.streak.n + ' วัน</div></div>';
     if (flash) { h += '<div class="flash">' + esc(flash) + '</div>'; flash = ''; }
@@ -137,7 +138,7 @@
       return '<button class="door" data-door="' + a.id + '"><span class="di">' + a.icon + '</span><b>' + a.name + '</b><small>' + a.sub + (got ? ' · +' + got + ' วันนี้' : '') + '</small></button>';
     }).join('') + '</div>';
     /* chat */
-    var chat = p.chat.slice(-8);
+    var chat = p.chat.slice(-20);   /* about 5 show at once, scroll up for older ones */
     if (!chat.length) chat = [['pet', fill(pick(L.hello)), Date.now()]];
     h += '<div class="chat" id="chat">' + chat.map(function (m) { return '<div class="bub ' + (m[0] === 'me' ? 'me' : 'pet') + '">' + esc(m[1]) + '</div>'; }).join('') + '</div>';
     h += '<form class="say" id="sayf"><input id="sayi" type="text" maxlength="120" autocomplete="off" placeholder="พิมพ์คุยกับอาเธอร์..."><button class="primary" type="submit">ส่ง</button></form>';
@@ -152,9 +153,9 @@
     var wish = p.wish && p.wish.d === today() && !p.wish.got ? p.wish.id : '';
     h += '<h3>🛒 ร้านค้า</h3><div class="tabs">' + CATS.map(function (c) { return '<button class="tab' + (c[0] === shopCat ? ' on' : '') + '" data-cat="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>';
     h += OW.SHOP.filter(function (it) { return it.cat === shopCat; }).map(function (it) {
-      var own = (it.decor && w.decor.indexOf(it.id) > -1) || (it.outfit && w.outfit.indexOf(it.id) > -1);
+      var own = (it.decor || it.outfit) ? owned(w, it.id) : 0;
       return '<div class="item' + (it.id === wish ? ' wish' : '') + '"><span>' + it.icon + ' ' + esc(it.name) + (it.note ? ' <small class="dim">' + esc(it.note) + '</small>' : '') + (it.id === wish ? ' <small class="wishtag">อาเธอร์อยากได้</small>' : '') + '</span>' +
-        (own ? '<span class="dim small">มีแล้ว</span>' : '<button class="ghost small" data-buy="' + it.id + '"' + (w.coins < it.price ? ' disabled' : '') + '>🪙 ' + it.price + '</button>') + '</div>';
+        '<span class="buy">' + (own ? '<small class="dim">มี ×' + own + '</small> ' : '') + '<button class="ghost small" data-buy="' + it.id + '"' + (w.coins < it.price ? ' disabled' : '') + '>🪙 ' + it.price + '</button></span></div>';
     }).join('');
     if (shopCat === 'food') h += '<div class="dim small">ของกินในปราสาทเป็นวีแกนทั้งหมด</div>';
     h += '<div class="row btns"><button class="ghost" id="rcpt">🧾 ใบเสร็จเหรียญ</button><button class="ghost" id="move">♻️ ย้ายข้อมูลเข้าปราสาท</button></div>';
