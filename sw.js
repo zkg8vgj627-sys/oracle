@@ -1,6 +1,6 @@
 // Doomsday oracle offline cache. Bump VERSION whenever any file changes.
 // v4: network first. On Wi-Fi the app always gets the newest files; offline it falls back to the saved copy.
-var VERSION = 'oracle-v6';
+var VERSION = 'oracle-v7';
 /* Only ever delete our OWN old caches: castle, oracle, niti, pi and geolore live on the same site. */
 var FILES = ['./', 'index.html', 'wallet.js', 'apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
