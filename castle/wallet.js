@@ -164,3 +164,21 @@
   function set(field, val) { var w = read(); w.pet[field] = val; write(w); }
   root.OW = { V: 2, earn: earn, buy: buy, use: use, state: state, setName: setName, say: say, wish: wish, set: set, item: function (id) { return SHOP.filter(function (s) { return s.id === id; })[0]; }, SHOP: SHOP, RATE: RATE, CAP: CAP, KEY: KEY, HP_MAX: HP_MAX, dk: dk };
 })(this);
+
+/* SAM//OS: กลับเมนูหลักด้วยคีย์บอร์ด กดปุ่ม ` (ซ้ายของเลข 1, ถ้าแป้นเป็นไทยคือ _) หรือ Esc สองทีติดกัน
+   ตอนพิมพ์อยู่ในช่องคำตอบ Esc ทีเดียวจะออกจากช่องพิมพ์ก่อน */
+(function () {
+  if (typeof document === 'undefined' || typeof window === 'undefined' || window.SAM_DECK) return;
+  function deckUrl() { var p = location.pathname, i = p.indexOf('/oracle/'); return i >= 0 ? p.slice(0, i + 8) + 'deck/' : '../deck/'; }
+  var lastEsc = 0;
+  document.addEventListener('keydown', function (e) {
+    var k = e.key || '', t = e.target, tag = (t && t.tagName) || '';
+    var typing = tag === 'INPUT' || tag === 'TEXTAREA' || !!(t && t.isContentEditable);
+    var isEsc = k === 'Escape' || k === 'Esc' || k === 'UIKeyInputEscape' || e.keyCode === 27;
+    if (isEsc) {
+      if (typing) { try { t.blur(); } catch (x) {} lastEsc = 0; return; }
+      var n = Date.now(); if (n - lastEsc < 900) { location.href = deckUrl(); return; } lastEsc = n; return;
+    }
+    if (!typing && (k === '`' || k === '~' || k === '_')) { e.preventDefault(); location.href = deckUrl(); }
+  });
+})();
