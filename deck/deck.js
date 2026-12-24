@@ -1,0 +1,198 @@
+/* SAM//OS · หน้าบูตกับเมนูหลักของน้องแซม (iPhone 6 แนวนอน คุมด้วยคีย์บอร์ด)
+   เปิดอยู่ในไอคอน Treasure Hunting เดิม ข้อมูลทุกแอปเลยอยู่ที่เดียวกัน
+   iOS 12 safe: ES5 only */
+(function () {
+  'use strict';
+  var S = document.getElementById('screen');
+  var APPS = [
+    { id: 'niti', tag: 'LAW', name: 'NITI//LAW', th: 'ทวนกฎหมาย', url: '../niti/' },
+    { id: 'geolore', tag: 'GEO', name: 'GEO//LORE', th: 'แผนที่โลก', url: '../geolore/' },
+    { id: 'oracle', tag: 'DAY', name: 'ORACLE', th: 'เครื่องพยากรณ์ Doomsday', url: '../' },
+    { id: 'pi', tag: 'PI', name: 'π', th: 'ท่องพาย', url: '../pi/' },
+    { id: 'money', tag: 'GOLD', name: 'TREASURE', th: 'Treasure Hunting', url: '../money/' },
+    { id: 'castle', tag: 'CRYPT', name: 'CASTLE', th: 'ปราสาทอาเธอร์', url: '../castle/' }
+  ];
+  var KEYS = { niti: 'niti-v1', geolore: 'geolore.v1', oracle: 'ddoracle.v1', pi: 'piapp.v1' };
+  /* number row on a Thai (Kedmanee) layout, so 1-9 still work when the keyboard is set to Thai */
+  var THAI = { '\u0e45': '1', '/': '2', '-': '3', '\u0e20': '4', '\u0e16': '5', '\u0e38': '6', '\u0e36': '7', '\u0e04': '8', '\u0e15': '9', '\u0e08': '0' };
+  var sel = 0, mode = 'boot', timers = [], clockT = null;
+  try { localStorage.setItem('sam-ready', '1'); } catch (e) {}
+  try { sel = +(sessionStorage.getItem('sam-sel') || 0) || 0; } catch (e) {}
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function ls(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function pad(n) { return ('0' + n).slice(-2); }
+  function dots(label, n) { var s = label; while (s.length < n) s += '.'; return s; }
+  function wallet() { try { return window.OW ? OW.state() : null; } catch (e) { return null; } }
+  function dk(t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function bootOff() { try { return !!localStorage.getItem('sam-off'); } catch (e) { return false; } }
+
+  /* ---------- what each app has today ---------- */
+  function nitiInfo() {
+    var s = ls(KEYS.niti);
+    if (!s) return { txt: 'ยังไม่เคยเปิด', warn: false };
+    var n = 0; for (var k in (s.u || {})) n++;
+    if (s.today && s.today.d === dk(Date.now()) && s.today.ids) {
+      var done = 0;
+      s.today.ids.forEach(function (id) { var u = (s.u || {})[id]; if (u && u.last && dk(u.last) === dk(Date.now())) done++; });
+      return { txt: 'วันนี้ ' + done + '/' + s.today.ids.length + ' ข้อ', warn: done < s.today.ids.length, cards: n };
+    }
+    return { txt: 'ยังไม่ได้เปิดวันนี้', warn: true, cards: n };
+  }
+  function geoInfo() {
+    var s = ls(KEYS.geolore); if (!s || !s.c) return { txt: 'ยังไม่เคยเปิด' };
+    var due = 0, known = 0, now = Date.now();
+    for (var k in s.c) { var c = s.c[k]; known++; if (c && c.next && c.next <= now) due++; }
+    return { txt: known + ' ประเทศ' + (due ? ' · ถึงรอบทวน ' + due : ''), warn: due > 0 };
+  }
+  function petInfo(w) {
+    if (!w) return { txt: 'หาไม่เจอ', warn: true };
+    var p = w.pet || {}, asleep = w.mood === 'sleep';
+    return { txt: asleep ? 'หลับอยู่ในโลง' : (p.hp <= 2 ? 'หิวอยู่' : 'ตื่นแล้ว'), warn: asleep || p.hp <= 2, hp: p.hp, max: w.HP_MAX || 6 };
+  }
+
+  /* ---------- boot ---------- */
+  function boot() {
+    mode = 'boot';
+    var w = wallet(), ni = nitiInfo(), gi = geoInfo(), pi = petInfo(w), d = new Date();
+    var L = [
+      ['big', 'SAM//OS'],
+      ['dim', 'v1.0 · ' + d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes())],
+      ['', ' '],
+      ['ok', '[ OK ] ' + dots('ปลุกน้องแซม ', 26) + ' ตื่นแล้ว'],
+      ['ok', '[ OK ] ' + dots('NITI//LAW ', 26) + ' ' + ni.txt],
+      ['ok', '[ OK ] ' + dots('GEO//LORE ', 26) + ' ' + gi.txt],
+      ['ok', '[ OK ] ' + dots('ORACLE · π ', 26) + ' พร้อม'],
+      ['ok', '[ OK ] ' + dots('กระเป๋าเหรียญ ', 26) + ' ' + (w ? w.coins + ' เหรียญ' : '-')],
+      [pi.warn ? 'zz' : 'ok', (pi.warn ? '[ .. ] ' : '[ OK ] ') + dots('อาเธอร์ ', 26) + ' ' + pi.txt],
+      ['', ' '],
+      ['', '> ยินดีต้อนรับกลับมา ' + ((w && w.pet && w.pet.callMe) || 'เอส')]
+    ];
+    var html = '<div class="boot" id="bt"></div><div class="skip">กดปุ่มไหนก็ได้เพื่อข้าม</div>';
+    S.innerHTML = html;
+    var bt = document.getElementById('bt'), i = 0;
+    function next() {
+      if (mode !== 'boot') return;
+      if (i >= L.length) { bt.innerHTML += '<span class="cur"></span>'; timers.push(setTimeout(menu, 700)); return; }
+      var l = L[i++];
+      bt.innerHTML += '<div class="' + l[0] + '">' + esc(l[1]) + '</div>';
+      timers.push(setTimeout(next, i < 3 ? 260 : 170));
+    }
+    next();
+  }
+  function stopTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  /* ---------- menu ---------- */
+  function menu() {
+    stopTimers(); mode = 'menu';
+    try { sessionStorage.setItem('sam-booted', '1'); } catch (e) {}
+    var rows = APPS.map(function (a, i) {
+      return '<div class="row' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="tag">[' + a.tag + ']</span><span class="nm">' + esc(a.name) + ' <span class="dim">' + esc(a.th) + '</span></span></div>';
+    }).join('');
+    S.innerHTML = '<div class="fade on">' +
+      '<div class="bar"><span class="logo">SAM//OS</span><span id="clk"></span></div>' +
+      '<div class="hint">หมุนเครื่องเป็นแนวนอนจะเต็มจอ</div>' +
+      '<div class="wrap"><div class="menu">' + rows + '</div><div class="side" id="side"></div></div>' +
+      '<div class="foot"><b>1-6</b> เปิด · <b>↑↓</b> เลือก · <b>Enter</b> เข้า · <b>0</b> ตั้งค่า · ในแอป กด <b>`</b> หรือ <b>Esc 2 ที</b> กลับมาที่นี่</div>' +
+      '</div>';
+    Array.prototype.forEach.call(S.querySelectorAll('.row'), function (r) {
+      r.onclick = function () { var i = +r.getAttribute('data-i'); if (i === sel) open(i); else { sel = i; paint(); } };
+    });
+    side(); tick();
+    clearInterval(clockT); clockT = setInterval(tick, 20000);
+  }
+  function paint() {
+    try { sessionStorage.setItem('sam-sel', String(sel)); } catch (e) {}
+    Array.prototype.forEach.call(S.querySelectorAll('.row'), function (r, i) { r.className = 'row' + (i === sel ? ' sel' : ''); });
+    side();
+  }
+  function tick() {
+    var c = document.getElementById('clk'); if (!c) return;
+    var d = new Date();
+    c.innerHTML = '<span class="dim">' + esc(d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })) + '</span> ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function side() {
+    var el = document.getElementById('side'); if (!el) return;
+    var a = APPS[sel], w = wallet(), h = '<h4>' + esc(a.name) + '</h4>';
+    if (a.id === 'niti') { var ni = nitiInfo(); h += '<div class="l ' + (ni.warn ? 'warn' : 'ok') + '">' + esc(ni.txt) + '</div><div class="l dim">ทำกล่อง "วันนี้ทำอะไรดี" ให้ครบ</div>'; }
+    else if (a.id === 'geolore') { var gi = geoInfo(); h += '<div class="l ' + (gi.warn ? 'warn' : '') + '">' + esc(gi.txt) + '</div><div class="l dim">เลือกประเทศ ดูเพื่อนบ้าน ทวนตามรอบ</div>'; }
+    else if (a.id === 'oracle') { var o = ls(KEYS.oracle) || {}; h += '<div class="l">ตอบวันในสัปดาห์ กด 0 ถึง 6</div>' + (o.best > 0 ? '<div class="l dim">ถูกติดกันสูงสุด ' + esc(o.best) + ' ข้อ</div>' : ''); }
+    else if (a.id === 'pi') { var p = ls(KEYS.pi) || {}; h += '<div class="l">พิมพ์ตัวเลขพายต่อกันให้ยาวที่สุด</div>' + (p.best > 0 ? '<div class="l dim">ไกลสุด ' + esc(p.best) + ' หลัก</div>' : ''); }
+    else if (a.id === 'money') { h += '<div class="l">กองโจร · Athena\'s shield</div><div class="l dim">จดเงินเก็บ ได้เหรียญให้อาเธอร์</div>'; }
+    else if (a.id === 'castle') {
+      var pi2 = petInfo(w), hp = '';
+      for (var i = 0; i < (pi2.max || 6); i++) hp += '<i class="' + (i < pi2.hp ? 'f' : '') + '"></i>';
+      h += '<div class="l ' + (pi2.warn ? 'warn' : 'ok') + '">อาเธอร์ ' + esc(pi2.txt) + '</div><div class="l hp">' + hp + '</div>';
+    }
+    if (w) h += '<div class="l dim" style="margin-top:8px">เหรียญ ' + w.coins + ' · ทำต่อกัน ' + ((w.streak && w.streak.n) || 0) + ' วัน</div>';
+    el.innerHTML = h;
+  }
+  function open(i) {
+    sel = i; paint();
+    var a = APPS[i];
+    S.innerHTML = '<div class="boot"><div>&gt; run ' + esc(a.name.toLowerCase()) + ' ...</div><span class="cur"></span></div>';
+    setTimeout(function () { location.href = a.url; }, 220);
+  }
+
+  /* ---------- settings (key 0) ---------- */
+  function settings() {
+    stopTimers(); mode = 'set'; clearInterval(clockT);
+    var off = bootOff();
+    S.innerHTML = '<div class="fade on panel">' +
+      '<div class="bar"><span class="logo">SAM//OS · ตั้งค่า</span><span class="dim">Esc กลับ</span></div>' +
+      '<div class="row' + ' sel" id="t1"><span class="n">1</span><span class="nm">เปิดไอคอนแล้วเข้า SAM//OS ก่อน: <b>' + (off ? 'ปิด' : 'เปิด') + '</b></span></div>' +
+      '<div class="row" id="t2"><span class="n">2</span><span class="nm">ดูหน้าบูตอีกรอบ</span></div>' +
+      '<div class="dim" style="margin-top:10px;font-size:12px">ถ้าปิดข้อ 1 ไอคอนจะเปิดที่ Treasure Hunting เหมือนเดิม แล้วยังกด ` หรือ Esc 2 ที ในแอปไหนก็ได้เพื่อกลับมาที่นี่</div>' +
+      '</div>';
+    document.getElementById('t1').onclick = toggleBoot;
+    document.getElementById('t2').onclick = boot;
+  }
+  function toggleBoot() {
+    try { if (bootOff()) localStorage.removeItem('sam-off'); else localStorage.setItem('sam-off', '1'); } catch (e) {}
+    settings();
+  }
+
+  /* ---------- keys ---------- */
+  function keyOf(e) {
+    var k = e.key || '';
+    if (k === 'UIKeyInputUpArrow' || e.keyCode === 38) return 'up';
+    if (k === 'UIKeyInputDownArrow' || e.keyCode === 40) return 'down';
+    if (k === 'UIKeyInputLeftArrow' || e.keyCode === 37) return 'up';
+    if (k === 'UIKeyInputRightArrow' || e.keyCode === 39) return 'down';
+    if (k === 'UIKeyInputEscape' || k === 'Escape' || k === 'Esc' || e.keyCode === 27) return 'esc';
+    if (k === 'Enter' || e.keyCode === 13 || k === ' ' || k === 'Spacebar') return 'enter';
+    if (k === 'Tab') return e.shiftKey ? 'up' : 'down';
+    if (THAI[k]) k = THAI[k];
+    if (/^[0-9]$/.test(k)) return k;
+    if (k === 'j' || k === 'J' || k === 's' || k === 'S') return 'down';
+    if (k === 'k' || k === 'K' || k === 'w' || k === 'W') return 'up';
+    return '';
+  }
+  document.addEventListener('keydown', function (e) {
+    var k = keyOf(e); if (!k) { if (mode === 'boot') menu(); return; }
+    e.preventDefault();
+    if (mode === 'boot') { menu(); return; }
+    if (mode === 'set') {
+      if (k === '1' || k === 'enter') toggleBoot();
+      else if (k === '2') boot();
+      else if (k === 'esc' || k === '0') menu();
+      return;
+    }
+    if (k === 'up') { sel = (sel + APPS.length - 1) % APPS.length; paint(); }
+    else if (k === 'down') { sel = (sel + 1) % APPS.length; paint(); }
+    else if (k === 'enter') open(sel);
+    else if (k === '0') settings();
+    else if (+k >= 1 && +k <= APPS.length) open(+k - 1);
+  });
+  S.addEventListener('click', function () { if (mode === 'boot') menu(); });
+  document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+  /* start: boot once per launch; coming back from an app goes straight to the menu */
+  var booted = false; try { booted = !!sessionStorage.getItem('sam-booted'); } catch (e) {}
+  if (booted) menu(); else boot();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); });
+  }
+  window.SAM = { APPS: APPS, keyOf: keyOf, menu: menu, boot: boot, settings: settings, sel: function () { return sel; } };
+})();
