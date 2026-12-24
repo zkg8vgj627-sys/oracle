@@ -1,6 +1,6 @@
 // NITI//LAW offline cache. Bump VERSION whenever any file changes.
 // v4: network first. On Wi-Fi the app always gets the newest files; offline it falls back to the saved copy.
-var VERSION = 'niti-v7';
+var VERSION = 'niti-v8';
 /* Only ever delete our OWN old caches: oracle, pi and geolore live on the same site. */
 var FILES = ['./', 'index.html', 'style.css', 'cards.js', 'story.js', 'wallet.js', 'app.js', 'manifest.json', 'icon-180.png'];
 self.addEventListener('install', function (e) {
