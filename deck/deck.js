@@ -91,7 +91,6 @@
     }).join('');
     S.innerHTML = '<div class="fade on">' +
       '<div class="bar"><span class="logo">SAM//OS</span><span id="clk"></span></div>' +
-      '<div class="hint">หมุนเครื่องเป็นแนวนอนจะเต็มจอ</div>' +
       '<div class="wrap"><div class="menu">' + rows + '</div><div class="side" id="side"></div></div>' +
       '<div class="foot"><b>1-6</b> เปิด · <b>↑↓</b> เลือก · <b>Enter</b> เข้า · <b>0</b> ตั้งค่า · ในแอป กด <b>`</b> หรือ <b>Esc 2 ที</b> กลับมาที่นี่</div>' +
       '</div>';

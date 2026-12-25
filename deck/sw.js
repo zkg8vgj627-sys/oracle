@@ -1,6 +1,6 @@
 // SAM//OS offline cache. Bump VERSION whenever any file changes.
 // network first: on Wi-Fi it always gets the newest files; offline it falls back to the saved copy.
-var VERSION = 'deck-v1';
+var VERSION = 'deck-v2';
 /* Only ever delete our OWN old caches: castle, oracle, niti, pi, geolore and money live on the same site. */
 var FILES = ['./', 'index.html', 'style.css', 'wallet.js', 'deck.js'];
 self.addEventListener('install', function (e) {
