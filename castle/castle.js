@@ -15,9 +15,9 @@
   ];
   var LABEL = { niti: '📚 NITI', geolore: '🗺 GEO', oracle: '🔮 พยากรณ์', pi: 'π ท่องพาย', money: '🛡 Treasure', shop: '🛒 ร้าน' };
   var KEYS = { niti: 'niti-v1', geolore: 'geolore.v1', oracle: 'ddoracle.v1', pi: 'piapp.v1', wallet: 'oracle-wallet' };
-  var MOOD = { happy: 'มีความสุข', ok: 'เฉย ๆ', sad: 'หิวและเหงา', sleep: 'หลับอยู่ในโลง', miss: 'คิดถึง', tipsy: 'มึน ๆ', perky: 'ตาสว่าง', calm: 'ใจสงบ', cozy: 'อุ่นใจ', party: 'ครึกครื้น', full: 'อิ่มเอม' };
-  var FACE = { happy: '🧛\u200d♂️', ok: '🧛\u200d♂️', sad: '🥺', sleep: '⚰️', miss: '🥺', tipsy: '🥴', perky: '😳', calm: '😌', cozy: '😊', party: '🥳', full: '😋' };
-  var CATS = [['blood', '🩸 เลือด'], ['food', '🍝 ของกิน'], ['drink', '☕ เครื่องดื่ม'], ['decor', '🕯 แต่งปราสาท'], ['outfit', '🎩 ชุด']];
+  var MOOD = { happy: 'มีความสุข', ok: 'เฉย ๆ', sad: 'หิวและเหงา', sleep: 'หลับอยู่ในโลง', miss: 'คิดถึง', tipsy: 'มึน ๆ', perky: 'ตาสว่าง', calm: 'ใจสงบ', cozy: 'อุ่นใจ', party: 'ครึกครื้น', full: 'อิ่มเอม', touched: 'ซึ้งใจ', shy: 'เขิน ๆ', confused: 'งง ๆ', spooked: 'ตกใจ', meh: 'ไม่ค่อยปลื้ม' };
+  var FACE = { happy: '🧛\u200d♂️', ok: '🧛\u200d♂️', sad: '🥺', sleep: '⚰️', miss: '🥺', tipsy: '🥴', perky: '😳', calm: '😌', cozy: '😊', party: '🥳', full: '😋', touched: '🥹', shy: '☺️', confused: '🤔', spooked: '😱', meh: '😒' };
+  var CATS = [['blood', '🩸 เลือด'], ['food', '🍝 ของกิน'], ['drink', '☕ เครื่องดื่ม'], ['decor', '🕯 แต่งปราสาท'], ['outfit', '🎩 ชุด'], ['gift', '🎁 เซอร์ไพรส์']];
   var shopCat = 'blood', flash = '', moveArmed = null;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -53,7 +53,26 @@
       cozy: ['อุ่น ๆ ในอกเลยครับ', 'ห่มผ้านั่งข้างเทียนอยู่ครับ'],
       party: ['อยากเปิดเพลงเต้นรำในห้องโถงเลยครับ!', 'คืนนี้ปราสาทครึกครื้นมากครับ'],
       full: ['อิ่มเอมมากครับ ได้กินของที่อยากแล้ว', 'ท้องอุ่น ใจฟูเลยครับ'],
-      sleep: ['zzz... (อาเธอร์หลับอยู่ในโลง ป้อนเลือดแล้วจะตื่น)']
+      sleep: ['zzz... (อาเธอร์หลับอยู่ในโลง ป้อนเลือดแล้วจะตื่น)'],
+      touched: ['ยังซึ้งใจไม่หายเลยครับ', 'ผมเก็บของขวัญไว้ข้างโลงแล้วครับ'],
+      shy: ['ยังเขินอยู่เลยครับ อย่ามองนาน', 'ผม... ไม่ได้หน้าแดงนะครับ'],
+      confused: ['ผมยังงงอยู่นิดนึงครับ ว่ามันใช้ยังไง', 'คิดอยู่ว่าของเมื่อกี้คืออะไรครับ'],
+      spooked: ['หัวใจ (ที่ไม่เต้น) ยังตกใจอยู่เลยครับ', 'ขอนั่งพักแป๊บนะครับ เมื่อกี้ตกใจมาก'],
+      meh: ['ไม่เป็นไรครับ ผมเก็บไว้ก่อน', 'อืม... ขอบคุณที่นึกถึงครับ']
+    },
+    gift: {
+      happy: ['{icon} {item}! ให้ผมจริงเหรอครับ ดีใจมาก', 'ว้าว {icon} {item} ผมชอบมากเลยครับ{me}'],
+      touched: ['{icon} {item}... {me}นึกถึงผมด้วยเหรอครับ 🥹', 'ผมจะเก็บ {icon} {item} ไว้อย่างดีเลยครับ ซึ้งมาก'],
+      shy: ['เอ่อ... {icon} {item} ให้ผมเหรอครับ ผมเขินนะ', 'ขอบคุณครับ... ผมไม่รู้จะพูดยังไงเลย ☺️'],
+      party: ['{icon} {item}! คืนนี้ต้องฉลองแล้วครับ 🥳', 'เปิดเพลงเลยครับ ได้ {icon} {item} ด้วย!'],
+      cozy: ['{icon} {item} ทำให้ปราสาทอุ่นขึ้นเยอะเลยครับ', 'อุ่นใจจังครับ ได้ {icon} {item} จาก{me}'],
+      calm: ['{icon} {item}... ใจสงบดีครับ', 'ผมนั่งมอง {icon} {item} เงียบ ๆ อยู่ครับ สบายใจ'],
+      perky: ['{icon} {item}! ตื่นเต้นจนนั่งไม่ติดเลยครับ', 'ตาสว่างเลยครับ! {icon} {item} เจ๋งมาก'],
+      tipsy: ['ฮึก... {icon} {item} หมุนได้ด้วยเหรอครับ', 'ผมได้ {icon} {item} แล้ว... ทำไมมีสองอันล่ะครับ ฮึก'],
+      full: ['{icon} {item} อิ่มเอมใจมากครับ', 'ท้องอุ่น ใจฟู ขอบคุณสำหรับ {icon} {item} ครับ'],
+      confused: ['{icon} {item}... อันนี้ใช้ยังไงเหรอครับ 🤔', 'ผมหมุนดู {icon} {item} มาสามรอบแล้ว ยังไม่เข้าใจเลยครับ'],
+      spooked: ['อ๊ะ! {icon} {item}!? ตกใจหมดเลยครับ 😱', 'ผมเกือบกลายเป็นค้างคาวบินหนีแล้วครับ {icon} {item} นี่!'],
+      meh: ['{icon} {item}... ขอบคุณครับ แต่ผมว่าไม่ค่อยเข้ากับปราสาทเท่าไหร่', 'อืม {icon} {item} ผมเก็บไว้ในตู้ก่อนนะครับ']
     },
     wish: ['อยากกิน{icon} {item}ครับ', 'วันนี้ผมอยากได้{icon} {item}ครับ ถ้าเป็นไปได้นะ', 'ถ้ามี{icon} {item}ผมจะดีใจมากเลยครับ'],
     wishGot: ['วันนี้ได้กินของที่อยากแล้วครับ ตอนนี้แค่อยากให้{me}มาคุยด้วย', 'อิ่มใจแล้วครับ ขอบคุณที่จำได้นะ'],
@@ -152,7 +171,8 @@
     /* shop */
     var wish = p.wish && p.wish.d === today() && !p.wish.got ? p.wish.id : '';
     h += '<h3>🛒 ร้านค้า</h3><div class="tabs">' + CATS.map(function (c) { return '<button class="tab' + (c[0] === shopCat ? ' on' : '') + '" data-cat="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>';
-    h += OW.SHOP.filter(function (it) { return it.cat === shopCat; }).map(function (it) {
+    if (shopCat === 'gift') h += giftForm(w);
+    else h += OW.SHOP.filter(function (it) { return it.cat === shopCat; }).map(function (it) {
       var own = (it.decor || it.outfit) ? owned(w, it.id) : 0;
       return '<div class="item' + (it.id === wish ? ' wish' : '') + '"><span>' + it.icon + ' ' + esc(it.name) + (it.note ? ' <small class="dim">' + esc(it.note) + '</small>' : '') + (it.id === wish ? ' <small class="wishtag">อาเธอร์อยากได้</small>' : '') + '</span>' +
         '<span class="buy">' + (own ? '<small class="dim">มี ×' + own + '</small> ' : '') + '<button class="ghost small" data-buy="' + it.id + '"' + (w.coins < it.price ? ' disabled' : '') + '>🪙 ' + it.price + '</button></span></div>';
@@ -185,6 +205,39 @@
     });
     bind('#rcpt', function () { receipt(0); });
     bind('#move', moveIn);
+    var gf = V.querySelector('#giftf');
+    if (gf) gf.onsubmit = function (e) {
+      e.preventDefault();
+      sendGift(V.querySelector('#gname').value, V.querySelector('#gicon').value, V.querySelector('#gmood').value, V.querySelector('#gcost').value);
+      return false;
+    };
+    each('[data-regift]', function (el) {
+      el.onclick = function () { var g = (OW.state().gifts || [])[+el.getAttribute('data-regift')]; if (g) sendGift(g.n, g.e, g.m, g.c); };
+    });
+  }
+  /* ---------- surprise gifts she makes up ---------- */
+  function giftForm(w) {
+    var moods = OW.GIFT_MOODS || [];
+    var h = '<form class="gift" id="giftf"><div class="dim small">ตั้งชื่อของเอง ใส่อีโมจิ แล้วเลือกว่าอาเธอร์จะรู้สึกยังไง (อยู่ 3 ชั่วโมง)</div>' +
+      '<div class="grow"><input id="gicon" class="gicon" type="text" maxlength="8" placeholder="🎁" autocomplete="off"><input id="gname" type="text" maxlength="30" placeholder="ชื่อของ เช่น ตุ๊กตาหมีถือกุหลาบ" autocomplete="off"></div>' +
+      '<div class="grow"><select id="gmood">' + moods.map(function (m) { return '<option value="' + m + '">' + (FACE[m] || '') + ' ' + esc(MOOD[m] || m) + '</option>'; }).join('') + '</select>' +
+      '<label class="gcost">🪙 <input id="gcost" type="number" inputmode="numeric" min="0" max="200" value="5"></label></div>' +
+      '<button class="primary wide" type="submit">🎁 ส่งให้อาเธอร์</button></form>';
+    var g = w.gifts || [];
+    if (g.length) h += '<div class="dim small">ของที่เคยส่ง แตะเพื่อส่งอีก</div>' + g.map(function (x, i) {
+      return '<div class="item"><span>' + esc(x.e) + ' ' + esc(x.n) + ' <small class="dim">' + (FACE[x.m] || '') + ' ' + esc(MOOD[x.m] || '') + '</small></span><span class="buy"><button class="ghost small" data-regift="' + i + '"' + (w.coins < x.c ? ' disabled' : '') + '>🪙 ' + x.c + '</button></span></div>';
+    }).join('');
+    return h;
+  }
+  function sendGift(name, icon, m, cost) {
+    name = String(name || '').trim(); icon = String(icon || '').trim() || '🎁'; cost = Math.max(0, Math.round(+cost || 0));
+    if (!name) { flash = 'ใส่ชื่อของก่อนนะครับ'; main(); return; }
+    if (OW.state().coins < cost) { flash = 'เหรียญไม่พอครับ ลองลดราคา หรือไปเก็บเหรียญเพิ่มก่อน'; main(); return; }
+    if (!OW.gift(name, icon, m, cost)) { flash = 'ส่งไม่สำเร็จ ลองใหม่อีกครั้งครับ'; main(); return; }
+    OW.say('me', '🎁 ให้ ' + icon + ' ' + name);
+    OW.say('pet', fill(pick(L.gift[m] || L.gift.happy), { item: name, icon: icon }));
+    flash = 'ส่ง ' + icon + ' ' + name + ' แล้ว' + (cost ? ' −' + cost + ' 🪙' : '');
+    main();
   }
   function talk(text) {
     OW.say('me', text);

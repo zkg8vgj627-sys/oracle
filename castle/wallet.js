@@ -148,6 +148,23 @@
     w.pet.last = { id: id, t: now() };
     write(w); return wish ? 'wish' : true;
   }
+  /* a surprise gift she makes up herself: her own name + emoji, she picks how Arthur feels (lasts 3 hours) */
+  var GIFT_MOODS = ['happy', 'touched', 'shy', 'party', 'cozy', 'calm', 'perky', 'tipsy', 'full', 'confused', 'spooked', 'meh'];
+  var GOOD = { happy: 1, touched: 1, shy: 1, party: 1, cozy: 1, calm: 1, perky: 1, full: 1 };
+  function gift(name, icon, m, price) {
+    var w = tick(read());
+    name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 30); icon = String(icon || '').trim().slice(0, 8) || '🎁';
+    price = Math.max(0, Math.min(200, Math.round(+price || 0)));
+    if (!name || GIFT_MOODS.indexOf(m) < 0 || w.coins < price) return false;
+    w.coins -= price;
+    w.log.unshift({ t: now(), app: 'shop', n: -price, why: '🎁 ' + icon + ' ' + name }); w.log = w.log.slice(0, LOG_MAX);
+    w.pet.fx = { k: m, until: now() + 3 * 3600000 };
+    if (GOOD[m]) w.pet.joy = Math.min(3, w.pet.joy + 1);
+    w.pet.last = { gift: name, t: now() };
+    var g = (w.gifts || []).filter(function (x) { return !(x.n === name && x.e === icon); });
+    g.unshift({ n: name, e: icon, m: m, c: price }); w.gifts = g.slice(0, 12);
+    write(w); return true;
+  }
   function setName(n, nick) { var w = read(); w.pet.name = String(n || '').slice(0, 30); if (nick) w.pet.nick = String(nick).slice(0, 20); write(w); }
   function say(who, text) { var w = read(); w.pet.chat.push([who, text, now()]); w.pet.chat = w.pet.chat.slice(-20); write(w); }
   function state() { var w = tick(read()); write(w); w.streak = streak(w); w.mood = mood(w.pet, w); w.HP_MAX = HP_MAX; return w; }
@@ -162,7 +179,7 @@
     return { item: it, got: !!w.pet.wish.got };
   }
   function set(field, val) { var w = read(); w.pet[field] = val; write(w); }
-  root.OW = { V: 2, earn: earn, buy: buy, use: use, state: state, setName: setName, say: say, wish: wish, set: set, item: function (id) { return SHOP.filter(function (s) { return s.id === id; })[0]; }, SHOP: SHOP, RATE: RATE, CAP: CAP, KEY: KEY, HP_MAX: HP_MAX, dk: dk };
+  root.OW = { V: 2, earn: earn, buy: buy, use: use, gift: gift, GIFT_MOODS: GIFT_MOODS, state: state, setName: setName, say: say, wish: wish, set: set, item: function (id) { return SHOP.filter(function (s) { return s.id === id; })[0]; }, SHOP: SHOP, RATE: RATE, CAP: CAP, KEY: KEY, HP_MAX: HP_MAX, dk: dk };
 })(this);
 
 /* SAM//OS: กลับเมนูหลักด้วยคีย์บอร์ด กดปุ่ม ` (ซ้ายของเลข 1, ถ้าแป้นเป็นไทยคือ _) หรือ Esc สองทีติดกัน
