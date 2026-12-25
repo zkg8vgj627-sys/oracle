@@ -990,9 +990,18 @@
   /* ---------- backup ---------- */
   function backup() {
     var code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
-    V.innerHTML = head('สำรอง', 'home') + '<div class="dim">ก๊อปโค้ดนี้ไปเก็บไว้ (โน้ต หรือส่งหาตัวเอง)</div><textarea id="code" rows="8" readonly>' + code + '</textarea><button class="primary" id="sel">เลือกทั้งหมด</button>';
+    V.innerHTML = head('สำรอง', 'home') + '<div class="dim">ก๊อปโค้ดนี้ไปเก็บไว้ (โน้ต หรือส่งหาตัวเอง)</div><textarea id="code" rows="8" autocorrect="off" autocapitalize="off" spellcheck="false">' + code + '</textarea><button class="primary" id="sel">📋 ก๊อปโค้ด</button><div id="cmsg" class="dim small">ถ้าปุ่มก๊อปไม่ได้ แตะค้างในช่องโค้ด แล้วเลือก Select All กับ Copy</div>';
     bind('[data-go]', home);
-    bind('#sel', function () { var t = V.querySelector('#code'); t.focus(); t.setSelectionRange(0, t.value.length); });
+    bind('#sel', function () {
+      /* iOS 12: a readonly box can't be copied, so select the editable box (keyboard off) and copy straight away */
+      var t = V.querySelector('#code'), ok = false;
+      t.value = code; t.contentEditable = true; t.readOnly = true;
+      try { var r = document.createRange(); r.selectNodeContents(t); var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (e) {}
+      t.select(); t.setSelectionRange(0, code.length);
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      t.readOnly = false; t.contentEditable = 'inherit'; t.blur();
+      V.querySelector('#cmsg').innerHTML = ok ? '✓ ก๊อปแล้ว ไปวางในช่องกู้คืนได้เลย' : 'ก๊อปเองไม่ได้ แตะค้างในช่องโค้ด แล้วเลือก Select All กับ Copy';
+    });
   }
 
   /* moving NITI data in keeps both sides: per card, the one reviewed more times (then the newer) wins */
