@@ -1,6 +1,7 @@
 // NITI//LAW offline cache. Bump VERSION whenever any file changes.
+// v12: always asks the network with a fresh stamp (iOS 12 kept old files).
 // v4: network first. On Wi-Fi the app always gets the newest files; offline it falls back to the saved copy.
-var VERSION = 'niti-v11';
+var VERSION = 'niti-v12';
 /* Only ever delete our OWN old caches: oracle, pi and geolore live on the same site. */
 var FILES = ['./', 'index.html', 'style.css', 'cards.js', 'story.js', 'wallet.js', 'app.js', 'manifest.json', 'icon-180.png'];
 self.addEventListener('install', function (e) {
@@ -19,7 +20,9 @@ function fromNet(req) {
   /* give the network 4 seconds, then use the saved copy */
   return new Promise(function (ok, no) {
     var t = setTimeout(function () { no(new Error('slow')); }, 4000);
-    fetch(req, { cache: 'no-store' }).then(function (res) { clearTimeout(t); res && res.ok ? ok(res) : no(new Error('bad')); }, function (er) { clearTimeout(t); no(er); });
+    /* iOS 12 can ignore cache:'no-store' and refuses a navigate Request with options, so ask by plain URL with a fresh stamp */
+    var u = req.url.split('#')[0]; u += (u.indexOf('?') < 0 ? '?' : '&') + '_t=' + Date.now();
+    fetch(u, { cache: 'no-store', credentials: 'same-origin' }).then(function (res) { clearTimeout(t); res && res.ok ? ok(res) : no(new Error('bad')); }, function (er) { clearTimeout(t); no(er); });
   });
 }
 self.addEventListener('fetch', function (e) {
