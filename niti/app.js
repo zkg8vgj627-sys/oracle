@@ -352,6 +352,17 @@
   }
   function clockStr() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   var onKey = null;
+  /* 1-3 also work when the keyboard is set to Thai (number row gives ๅ / -) or sends only a keyCode */
+  var THAI_NUM = { '\u0e45': '1', '/': '2', '-': '3', '\u0e20': '4' };
+  function numKey(e) {
+    var k = e.key || '';
+    if (/^[0-9]$/.test(k)) return k;
+    if (THAI_NUM[k]) return THAI_NUM[k];
+    var c = e.keyCode || e.which || 0;
+    if (c >= 49 && c <= 57) return String(c - 48);
+    if (c >= 97 && c <= 105) return String(c - 96);
+    return '';
+  }
 
   /* ---------- UNITS (ข้อ / ภาค): the unit Esther studies in ---------- */
   var UNITS = [], UNIT_BY = {}, UNIT_OF = {};
@@ -814,7 +825,10 @@
   }
 
   /* ---------- SESSION ---------- */
-  var Q, qi, label, done, after, redo, RM, UM, coinsS;
+  var Q, qi, label, done, after, redo, RM, UM, coinsS, pending = null;
+  function flushPending() { if (pending) { var p = pending; pending = null; try { p(); } catch (e) {} } }
+  window.addEventListener('pagehide', flushPending);
+  window.addEventListener('beforeunload', flushPending);
   function startSession(queue, lbl, afterFn, roundMode, unit) {
     Q = queue.slice(); qi = 0; label = lbl; after = afterFn || home; redo = {}; done = { good: 0, ok: 0, again: 0 }; RM = roundMode || null; UM = unit || null; coinsS = 0;
     if (!unit) queue.forEach(function (c) { c._quick = false; });
@@ -840,11 +854,14 @@
   }
 
   function ask(c) {
-    var think = S.set.think || !!c._quick, hint = 0;
+    var think = S.set.think || !!c._quick, hint = 0, write = !think && !!S.set.write, photo = '';
     var h = head(SUBJ[c.s].code, 'quit') + progress() + cardTop(c) + '<div class="q">' + esc(c.q) + '</div>';
-    if (c.t === 'el' || c.t === 'case') h += '<div class="dim small">' + (c.t === 'case' ? 'ตอบผล + เหตุผล + มาตรา · ' : '') + 'มี ' + c.e.length + ' จุดที่ต้องโดน · พิมพ์สั้น ๆ ด้วยคำตัวเองได้</div>';
+    if (!think) h += '<div class="modes"><button class="mode' + (write ? '' : ' on') + '" id="mtype">⌨️ พิมพ์</button><button class="mode' + (write ? ' on' : '') + '" id="mwrite">✍️ เขียนกระดาษ / ไวท์บอร์ด</button></div>';
+    if (c.t === 'el' || c.t === 'case') h += '<div class="dim small">' + (c.t === 'case' ? 'ตอบผล + เหตุผล + มาตรา · ' : '') + 'มี ' + c.e.length + ' จุดที่ต้องโดน · ' + (write ? 'ตอบข้อไหนก่อนหลังก็ได้' : 'พิมพ์สั้น ๆ ด้วยคำตัวเองได้ เรียงยังไงก็ได้') + '</div>';
     h += '<div id="hintbox"></div>';
-    if (think) h += '<div class="thinkbox">🧠 ' + (c._quick && !S.set.think ? 'ใบนี้แม่นแล้ว ทวนเร็วในหัว แล้วกดเฉลย' : 'คิดคำตอบในหัวให้ครบ แล้วกดเฉลย') + '</div>';
+    if (write) h += '<div class="thinkbox">✍️ เขียนคำตอบลงกระดาษหรือไวท์บอร์ดให้ครบ แล้วกดเฉลย ไปติ๊กเองว่าโดนข้อไหน</div>' +
+      '<label class="ghost photo" id="plab">📷 ถ่ายรูปที่เขียนไว้ดูคู่กับเฉลย (ไม่ถ่ายก็ได้)<input id="pic" type="file" accept="image/*" capture="environment"></label><div id="pv"></div>';
+    else if (think) h += '<div class="thinkbox">🧠 ' + (c._quick && !S.set.think ? 'ใบนี้แม่นแล้ว ทวนเร็วในหัว แล้วกดเฉลย' : 'คิดคำตอบในหัวให้ครบ แล้วกดเฉลย') + '</div>';
     else if (c.t === 'num') h += '<input id="in" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" placeholder="ตัวเลข">';
     else h += '<textarea id="in" rows="' + (c.t === 'word' ? 3 : 6) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="' + (c.t === 'word' ? 'เขียนตัวบทคำต่อคำ' : 'พิมพ์สิ่งที่จำได้ ทีละบรรทัดก็ได้') + '"></textarea>';
     h += '<div class="row btns"><button class="ghost" id="hint">💡 ใบ้</button><button class="primary" id="check">' + (think ? 'เฉลย' : 'ตรวจ') + ' ⌘↵</button></div>';
@@ -853,6 +870,13 @@
     bind('[data-go]', quit);
     var inp = V.querySelector('#in');
     if (inp) { try { inp.focus(); } catch (e) {} }
+    bind('#mtype', function () { S.set.write = false; save(); ask(c); });
+    bind('#mwrite', function () { S.set.write = true; save(); ask(c); });
+    bind('#pic', function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      try { photo = (window.URL || window.webkitURL).createObjectURL(f); } catch (x) { photo = ''; }
+      if (photo) { V.querySelector('#pv').innerHTML = '<img class="snap" src="' + photo + '" alt="">'; V.querySelector('#plab').firstChild.nodeValue = '📷 ถ่ายใหม่ '; }
+    }, 'onchange');
     bind('#hint', function () {
       hint++;
       var hb = V.querySelector('#hintbox'), s = '';
@@ -863,7 +887,7 @@
       hb.innerHTML = '<div class="hint">' + s + '</div>';
       if (hint >= 2) V.querySelector('#hint').disabled = true;
     });
-    var check = function () { reveal(c, inp ? inp.value : '', think, hint); };
+    var check = function () { reveal(c, inp ? inp.value : '', think || write, hint, write ? photo : null); };
     bind('#check', check);
     bind('#skip', function () { Q.push(c); qi++; next(); });
     onKey = function (e) {
@@ -871,8 +895,10 @@
     };
   }
 
-  function reveal(c, answer, think, hint) {
+  function reveal(c, answer, think, hint, photo) {
+    var wrote = photo !== null && photo !== undefined;
     var h = head(SUBJ[c.s].code, 'quit') + progress() + cardTop(c) + '<div class="q">' + esc(c.q) + '</div>';
+    if (photo) h += '<div class="dim small">ที่เอสเขียน</div><img class="snap" src="' + photo + '" alt="">';
     var suggest, marks = null, sim = 0;
     if (c.t === 'num') {
       var ok = numbersIn(answer).indexOf(norm(c.a)) > -1 || norm(answer) === norm(c.a);
@@ -887,7 +913,7 @@
     } else {
       marks = think ? c.e.map(function () { return false; }) : gradeElements(c, answer);
       if (!think && answer) h += '<div class="you">คุณตอบ:<br>' + esc(answer).replace(/\n/g, '<br>') + '</div>';
-      h += '<div class="dim small">' + (think ? 'แตะข้อที่นึกออก' : 'แตะเพื่อแก้ ถ้าเครื่องตรวจพลาด (เขียนแล้วแต่คนละคำ)') + '</div>';
+      h += '<div class="dim small">' + (wrote ? 'แตะข้อที่เขียนถูก ลำดับไม่สำคัญ' : think ? 'แตะข้อที่นึกออก' : 'แตะเพื่อแก้ ถ้าเครื่องตรวจพลาด (เขียนแล้วแต่คนละคำ)') + '</div>';
       h += '<ul class="check">' + c.e.map(function (e, i) { return '<li data-i="' + i + '" class="' + (marks[i] ? 'hit' : 'miss') + '"><span class="mk">' + (marks[i] ? '✓' : '✗') + '</span>' + esc(e.text) + '</li>'; }).join('') + '</ul>';
       h += '<div id="score" class="score"></div>';
     }
@@ -913,16 +939,22 @@
       };
     });
     refresh();
+    var rated = false;
     var rate = function (r) {
+      if (rated) return; rated = true; pending = null;
       schedule(c, r, hint); done[r]++;
       if (window.OW) coinsS += OW.earn('niti', { good: 3, ok: 2, again: 1 }[r], 'ทวน ' + SUBJ[c.s].code);
       if (r === 'again' && !redo[c.id] && !RM && !UM) { redo[c.id] = 1; Q.push(c); }
       qi++; next();
     };
     each('[data-r]', function (b) { b.onclick = function () { rate(b.getAttribute('data-r')); }; });
+    /* answer already checked: if she leaves without tapping a rating, keep the suggested one so the card still counts */
+    pending = function () { if (!rated) { rated = true; schedule(c, suggest, hint); done[suggest]++; if (window.OW) OW.earn('niti', { good: 3, ok: 2, again: 1 }[suggest], 'ทวน ' + SUBJ[c.s].code); } };
+    bind('[data-go]', function () { if (pending) pending(); pending = null; quit(); });
     onKey = function (e) {
-      if (e.key === '1') rate('again'); else if (e.key === '2') rate('ok'); else if (e.key === '3') rate('good');
-      else if (e.key === 'Enter') rate(suggest);
+      var n = numKey(e);
+      if (n === '1') rate('again'); else if (n === '2') rate('ok'); else if (n === '3') rate('good');
+      else if (e.key === 'Enter' || e.keyCode === 13) rate(suggest);
     };
   }
 
@@ -962,14 +994,29 @@
     bind('[data-go]', home);
     bind('#sel', function () { var t = V.querySelector('#code'); t.focus(); t.setSelectionRange(0, t.value.length); });
   }
+
+  /* moving NITI data in keeps both sides: per card, the one reviewed more times (then the newer) wins */
+  function mergeNiti(cur, o) {
+    if (!cur || !cur.c) return o;
+    var k, a, b;
+    for (k in o.c) { a = cur.c[k]; b = o.c[k]; if (!a || (b.r || 1) > (a.r || 1) || ((b.r || 1) === (a.r || 1) && (b.seen || 0) > (a.seen || 0))) cur.c[k] = b; }
+    cur.u = cur.u || {};
+    for (k in (o.u || {})) { a = cur.u[k]; b = o.u[k]; if (!a || (b.last || 0) > (a.last || 0)) cur.u[k] = b; }
+    cur.hist = cur.hist || {};
+    for (k in (o.hist || {})) { a = cur.hist[k]; b = o.hist[k]; if (!a) cur.hist[k] = b; else for (var f in b) a[f] = Math.max(a[f] || 0, b[f] || 0); }
+    if (o.streak && (!cur.streak || (o.streak.best || 0) > (cur.streak.best || 0))) { cur.streak = cur.streak || {}; cur.streak.best = o.streak.best; }
+    if (o.streak && cur.streak && o.streak.last && (!cur.streak.last || Date.parse(o.streak.last.replace(/-/g, '/')) > Date.parse(cur.streak.last.replace(/-/g, '/')))) { cur.streak.last = o.streak.last; cur.streak.n = o.streak.n; }
+    if (!cur.set && o.set) cur.set = o.set;
+    return cur;
+  }
   function restore() {
-    V.innerHTML = head('กู้คืน', 'home') + '<div class="dim">วางโค้ดสำรอง แล้วกดกู้คืน (ของเดิมในเครื่องจะถูกแทนที่)</div><textarea id="code" rows="8"></textarea><button class="primary" id="go">กู้คืน</button><div id="msg"></div>';
+    V.innerHTML = head('กู้คืน', 'home') + '<div class="dim">วางโค้ดสำรอง แล้วกดกู้คืน ใบที่ทวนไว้ทั้งสองฝั่งจะเก็บไว้ครบ ไม่หาย</div><textarea id="code" rows="8"></textarea><button class="primary" id="go">กู้คืน</button><div id="msg"></div>';
     bind('[data-go]', home);
     bind('#go', function () {
       try {
         var o = JSON.parse(decodeURIComponent(escape(atob(V.querySelector('#code').value.trim()))));
         if (!o || !o.c) throw new Error('bad');
-        S = o; load2(); save(); home();
+        S = mergeNiti(S, o); load2(); save(); home();
       } catch (e) { V.querySelector('#msg').innerHTML = '<div class="warn">โค้ดไม่ถูกต้อง</div>'; }
     });
   }
