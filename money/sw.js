@@ -1,6 +1,6 @@
 // TREASURE HUNTING offline cache. Bump VERSION whenever any file changes.
 // network first: on Wi-Fi the app always gets the newest files; offline it falls back to the saved copy.
-var VERSION = 'vault-v3';
+var VERSION = 'vault-v4';
 /* Only ever delete our OWN old caches: oracle, pi, geolore and niti live on the same site. */
 var FILES = ['./', 'index.html', 'style.css', 'art.js', 'app.js', 'manifest.json', 'icon-180.png', '../niti/wallet.js'];
 self.addEventListener('install', function (e) {

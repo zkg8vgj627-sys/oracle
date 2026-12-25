@@ -1,5 +1,6 @@
 /* VAULT · velvet, gold and rose, same family as the oracle */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: #14050f; }
 html, body { margin: 0; color: #f8ecf2; font: 16px/1.55 "Thonburi", -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
 body { min-height: 100%; padding: env(safe-area-inset-top) 0 40px;
   background: #14050f;
