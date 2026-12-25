@@ -261,16 +261,32 @@
     delete w.streak; delete w.mood; delete w.HP_MAX;
     localStorage.setItem(KEYS.wallet, JSON.stringify(w));
   }
+
+  /* moving NITI data in keeps both sides: per card, the one reviewed more times (then the newer) wins */
+  function mergeNiti(cur, o) {
+    if (!cur || !cur.c) return o;
+    var k, a, b;
+    for (k in o.c) { a = cur.c[k]; b = o.c[k]; if (!a || (b.r || 1) > (a.r || 1) || ((b.r || 1) === (a.r || 1) && (b.seen || 0) > (a.seen || 0))) cur.c[k] = b; }
+    cur.u = cur.u || {};
+    for (k in (o.u || {})) { a = cur.u[k]; b = o.u[k]; if (!a || (b.last || 0) > (a.last || 0)) cur.u[k] = b; }
+    cur.hist = cur.hist || {};
+    for (k in (o.hist || {})) { a = cur.hist[k]; b = o.hist[k]; if (!a) cur.hist[k] = b; else for (var f in b) a[f] = Math.max(a[f] || 0, b[f] || 0); }
+    if (o.streak && (!cur.streak || (o.streak.best || 0) > (cur.streak.best || 0))) { cur.streak = cur.streak || {}; cur.streak.best = o.streak.best; }
+    if (o.streak && cur.streak && o.streak.last && (!cur.streak.last || Date.parse(o.streak.last.replace(/-/g, '/')) > Date.parse(cur.streak.last.replace(/-/g, '/')))) { cur.streak.last = o.streak.last; cur.streak.n = o.streak.n; }
+    if (!cur.set && o.set) cur.set = o.set;
+    return cur;
+  }
   function apply(k, o) {
     if (k === 'all') { for (var x in o.keys) { if (x === KEYS.wallet) localStorage.setItem(x, o.keys[x]); else if (o.keys[x]) localStorage.setItem(x, o.keys[x]); } return; }
     if (k === 'wallet') { mergeWallet(o); return; }
+    if (k === 'niti') { var cur = null; try { cur = JSON.parse(localStorage.getItem(KEYS.niti) || 'null'); } catch (e) {} o = mergeNiti(cur, o); }
     localStorage.setItem(KEYS[k], JSON.stringify(o));
   }
   function moveIn(msg) {
     var h = '<div class="top"><button class="ghost" id="back">‹ ปราสาท</button><span class="brand">♻️ ย้ายข้อมูล</span><span></span></div>';
     h += '<div class="box small">ในไอคอนเก่า กดปุ่มสำรอง แล้วก๊อปโค้ดมาวางที่นี่ ทีละแอป ปราสาทจะดูเองว่าเป็นของแอปไหน<br>' +
       '· NITI: 💾 สำรองความจำ (ล่างสุดของหน้าแรก)<br>· GEO//LORE: ปุ่ม ⛁ มุมขวาบน<br>· เครื่องพยากรณ์ และ π: ปุ่ม 🕯️ แล้วก๊อปโค้ดในช่อง 💾 Backup<br>' +
-      '· ย้ายแอปไหน จะแทนที่ข้อมูลแอปนั้นในปราสาท กระเป๋าเหรียญกับอาเธอร์ไม่ถูกแตะ</div>';
+      '· NITI จะรวมกับที่ทวนไว้ในนี้แล้ว ไม่ทับของเดิม แอปอื่นจะแทนที่ข้อมูลแอปนั้นในปราสาท กระเป๋าเหรียญกับอาเธอร์ไม่ถูกแตะ</div>';
     if (typeof msg === 'string' && msg) h += '<div class="flash">' + esc(msg) + '</div>';
     h += '<textarea id="code" rows="6" placeholder="วางโค้ดสำรองที่นี่"></textarea><div id="what"></div><button class="primary" id="chk">ตรวจโค้ด</button>';
     h += '<h3>💾 สำรองทั้งปราสาท</h3><div class="dim small">โค้ดเดียวที่รวมทุกแอปกับกระเป๋า เก็บไว้ในโน้ตเผื่อมือถือมีปัญหา</div><button class="ghost" id="bkall">สร้างโค้ดสำรอง</button><div id="bkout"></div>';
