@@ -1,0 +1,13 @@
+Package: com.samos.theme
+Name: SAM//OS Theme
+Version: 1.0
+Architecture: iphoneos-arm
+Description: Pink-red icon theme for SAM//OS on iPhone 6. Turn it on in SnowBoard settings.
+Maintainer: SAM//OS
+Author: SAM//OS
+Section: Themes
+Filename: ./com.samos.theme_1.0_iphoneos-arm.deb
+Size: 644630
+MD5sum: 32841eaa738a09123afdfa65717cb338
+SHA256: 174727e9481246e71ee335065de1b0ee7647ef3d4611f74c7194f0ca70dc6d3e
+

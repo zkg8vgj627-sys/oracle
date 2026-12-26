@@ -1,0 +1,16 @@
+Origin: SAM//OS
+Label: SAM//OS
+Suite: stable
+Version: 1.0
+Codename: ios
+Architectures: iphoneos-arm
+Components: main
+Description: SAM//OS theme repo
+MD5Sum:
+ 48a22f64e60e2804b074902e881a842a 406 Packages
+ 83766cc64c2c6b72f19a9f68454a45ff 333 Packages.bz2
+ ea8e40c509d165513b9d813eac28e098 295 Packages.gz
+SHA256:
+ 9c3ebe5e3282307467b370a6e27c4746e3a15cf9b021825f8fb7da85a12a680a 406 Packages
+ 8b40e95d5d42f91fd68039a7d75555bd93594fa320c0ec7ce975d70f5e41b608 333 Packages.bz2
+ 5c1658dd748a0519aad7dd5fda1f6a15b0b56351f7ba38f333420dbb6b70abe0 295 Packages.gz
