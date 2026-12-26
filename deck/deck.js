@@ -5,12 +5,12 @@
   'use strict';
   var S = document.getElementById('screen');
   var APPS = [
-    { id: 'niti', tag: 'LAW', name: 'NITI//LAW', th: 'ทวนกฎหมาย', url: '../niti/' },
-    { id: 'geolore', tag: 'GEO', name: 'GEO//LORE', th: 'แผนที่โลก', url: '../geolore/' },
-    { id: 'oracle', tag: 'DAY', name: 'ORACLE', th: 'เครื่องพยากรณ์ Doomsday', url: '../' },
-    { id: 'pi', tag: 'PI', name: 'π', th: 'ท่องพาย', url: '../pi/' },
-    { id: 'money', tag: 'GOLD', name: 'TREASURE', th: 'Treasure Hunting', url: '../money/' },
-    { id: 'castle', tag: 'CRYPT', name: 'CASTLE', th: 'ปราสาทอาเธอร์', url: '../castle/' }
+    { id: 'niti', tag: 'LAW', g: '\u00a7', name: 'NITI//LAW', th: 'ทวนกฎหมาย', url: '../niti/' },
+    { id: 'geolore', tag: 'GEO', g: '\u25ce', name: 'GEO//LORE', th: 'แผนที่โลก', url: '../geolore/' },
+    { id: 'oracle', tag: 'DAY', g: '\u25c6', name: 'ORACLE', th: 'เครื่องพยากรณ์ Doomsday', url: '../' },
+    { id: 'pi', tag: 'PI', g: '\u03c0', name: 'π', th: 'ท่องพาย', url: '../pi/' },
+    { id: 'money', tag: 'GOLD', g: '$', name: 'TREASURE', th: 'Treasure Hunting', url: '../money/' },
+    { id: 'castle', tag: 'CRYPT', g: '\u265c\ufe0e', name: 'CASTLE', th: 'ปราสาทอาเธอร์', url: '../castle/' }
   ];
   var KEYS = { niti: 'niti-v1', geolore: 'geolore.v1', oracle: 'ddoracle.v1', pi: 'piapp.v1' };
   /* number row on a Thai (Kedmanee) layout, so 1-9 still work when the keyboard is set to Thai */
@@ -80,6 +80,7 @@
     }
     next();
   }
+  function cols() { return window.innerWidth > window.innerHeight ? 3 : 2; }
   function stopTimers() { timers.forEach(clearTimeout); timers = []; }
 
   /* ---------- menu ---------- */
@@ -87,14 +88,14 @@
     stopTimers(); mode = 'menu';
     try { sessionStorage.setItem('sam-booted', '1'); } catch (e) {}
     var rows = APPS.map(function (a, i) {
-      return '<div class="row' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="tag">[' + a.tag + ']</span><span class="nm">' + esc(a.name) + ' <span class="dim">' + esc(a.th) + '</span></span></div>';
+      return '<div class="tile' + (i === sel ? ' sel' : '') + '" data-i="' + i + '"><div class="ic">' + a.g + '</div><div class="lb">' + esc(a.name) + '</div><div class="k">' + (i + 1) + '</div></div>';
     }).join('');
     S.innerHTML = '<div class="fade on">' +
       '<div class="bar"><span class="logo">SAM//OS</span><span id="clk"></span></div>' +
-      '<div class="wrap"><div class="menu">' + rows + '</div><div class="side" id="side"></div></div>' +
-      '<div class="foot"><b>1-6</b> เปิด · <b>↑↓</b> เลือก · <b>Enter</b> เข้า · <b>0</b> ตั้งค่า · ในแอป กด <b>`</b> หรือ <b>Esc 2 ที</b> กลับมาที่นี่</div>' +
+      '<div class="wrap"><div class="menu grid">' + rows + '</div><div class="side" id="side"></div></div>' +
+      '<div class="foot"><b>1-6</b> เปิด · <b>ลูกศร</b> เลือก · <b>Enter</b> เข้า · <b>0</b> ตั้งค่า · ในแอป กด <b>`</b> หรือ <b>Esc 2 ที</b> กลับมาที่นี่</div>' +
       '</div>';
-    Array.prototype.forEach.call(S.querySelectorAll('.row'), function (r) {
+    Array.prototype.forEach.call(S.querySelectorAll('.tile'), function (r) {
       r.onclick = function () { var i = +r.getAttribute('data-i'); if (i === sel) open(i); else { sel = i; paint(); } };
     });
     side(); tick();
@@ -102,7 +103,7 @@
   }
   function paint() {
     try { sessionStorage.setItem('sam-sel', String(sel)); } catch (e) {}
-    Array.prototype.forEach.call(S.querySelectorAll('.row'), function (r, i) { r.className = 'row' + (i === sel ? ' sel' : ''); });
+    Array.prototype.forEach.call(S.querySelectorAll('.tile'), function (r, i) { r.className = 'tile' + (i === sel ? ' sel' : ''); });
     side();
   }
   function tick() {
@@ -156,15 +157,17 @@
     var k = e.key || '';
     if (k === 'UIKeyInputUpArrow' || e.keyCode === 38) return 'up';
     if (k === 'UIKeyInputDownArrow' || e.keyCode === 40) return 'down';
-    if (k === 'UIKeyInputLeftArrow' || e.keyCode === 37) return 'up';
-    if (k === 'UIKeyInputRightArrow' || e.keyCode === 39) return 'down';
+    if (k === 'UIKeyInputLeftArrow' || e.keyCode === 37) return 'left';
+    if (k === 'UIKeyInputRightArrow' || e.keyCode === 39) return 'right';
     if (k === 'UIKeyInputEscape' || k === 'Escape' || k === 'Esc' || e.keyCode === 27) return 'esc';
     if (k === 'Enter' || e.keyCode === 13 || k === ' ' || k === 'Spacebar') return 'enter';
-    if (k === 'Tab') return e.shiftKey ? 'up' : 'down';
+    if (k === 'Tab') return e.shiftKey ? 'left' : 'right';
     if (THAI[k]) k = THAI[k];
     if (/^[0-9]$/.test(k)) return k;
     if (k === 'j' || k === 'J' || k === 's' || k === 'S') return 'down';
     if (k === 'k' || k === 'K' || k === 'w' || k === 'W') return 'up';
+    if (k === 'h' || k === 'H' || k === 'a' || k === 'A') return 'left';
+    if (k === 'l' || k === 'L' || k === 'd' || k === 'D') return 'right';
     return '';
   }
   document.addEventListener('keydown', function (e) {
@@ -177,8 +180,11 @@
       else if (k === 'esc' || k === '0') menu();
       return;
     }
-    if (k === 'up') { sel = (sel + APPS.length - 1) % APPS.length; paint(); }
-    else if (k === 'down') { sel = (sel + 1) % APPS.length; paint(); }
+    var n = APPS.length, c = cols();
+    if (k === 'left') { sel = (sel + n - 1) % n; paint(); }
+    else if (k === 'right') { sel = (sel + 1) % n; paint(); }
+    else if (k === 'up') { sel = (sel + n - c) % n; paint(); }
+    else if (k === 'down') { sel = (sel + c) % n; paint(); }
     else if (k === 'enter') open(sel);
     else if (k === '0') settings();
     else if (+k >= 1 && +k <= APPS.length) open(+k - 1);
