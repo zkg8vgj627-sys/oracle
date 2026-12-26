@@ -102,7 +102,10 @@
       fixOrange: 'Fix orange countries', allDone: 'All done for today.', nextUp: 'Next', setFill: 'Next set',
       setPass: 'SET PASSED', setDone: 'SET COMPLETE', againNote: 'An old set came back for one more round.',
       sets: 'SETS', setAgain: 'extra round', orangeDone: 'No more orange countries!', oneEach: 'One question per country. All must be right.',
-      setsNone: 'Turn countries green to build your first set.', moreLore: 'more countries need lessons first'
+      setsNone: 'Turn countries green to build your first set.', moreLore: 'more countries need lessons first',
+      changeName: '✎ change', tapHint: 'Tap a country, then press Submit. You can tap another one to change.', submit: 'Submit ✓',
+      flags: 'Flags', caps: 'Capitals', flagQ: 'Which country has this flag?', capQ: 'What is the capital of', pickOne: 'Pick one, then press Submit.',
+      noMap: 'No map, just you and the answer.', known: 'known', fqNote: 'Ones you miss come back more often.'
     },
     th: {
       tagline: 'แผนที่โลก // ภูมิรัฐศาสตร์', search: 'ค้นหาประเทศ…', ready: 'พร้อมเทสต์แล้ว', upcoming: 'เทสต์ถัดไป',
@@ -128,7 +131,10 @@
       fixOrange: 'แก้ประเทศสีส้ม', allDone: 'วันนี้ครบแล้ว', nextUp: 'ถัดไป', setFill: 'เซ็ตถัดไป',
       setPass: 'ผ่านเซ็ต', setDone: 'เซ็ตนี้จบรอบแล้ว', againNote: 'เซ็ตเก่ากลับมาให้ทวนอีกหนึ่งรอบ',
       sets: 'เซ็ต', setAgain: 'รอบพิเศษ', orangeDone: 'ไม่มีประเทศสีส้มแล้ว!', oneEach: 'ประเทศละ 1 ข้อ ต้องถูกทุกข้อ',
-      setsNone: 'ทำประเทศให้เขียวเพื่อสร้างเซ็ตแรก', moreLore: 'ต้องเพิ่มบทเรียนประเทศอื่นก่อน'
+      setsNone: 'ทำประเทศให้เขียวเพื่อสร้างเซ็ตแรก', moreLore: 'ต้องเพิ่มบทเรียนประเทศอื่นก่อน',
+      changeName: '✎ แก้', tapHint: 'จิ้มประเทศแล้วกดส่ง ถ้าจิ้มผิดจิ้มอันใหม่ได้เลย', submit: 'ส่งคำตอบ ✓',
+      flags: 'ธงชาติ', caps: 'เมืองหลวง', flagQ: 'ธงนี้ของประเทศอะไร?', capQ: 'เมืองหลวงของ', pickOne: 'เลือกหนึ่งข้อแล้วกดส่ง',
+      noMap: 'ไม่มีแมพ มีแค่เรากับคำตอบ', known: 'จำได้', fqNote: 'ข้อที่ตอบผิดจะโผล่บ่อยขึ้น'
     }
   };
   function t(k) { return T[S.lang][k] || T.en[k] || k; }
@@ -387,6 +393,7 @@
       }).join('') + '</div>';
     });
     html += '<div class="row"><button class="btn" id="rand">' + t('randomPick') + '</button><button class="btn" id="mq">🏆 ' + t('mastered') + ' · ' + t('best') + ' ' + (S.best || 0) + '</button></div>';
+    html += '<div class="row"><button class="btn" id="fqf">🏳️ ' + t('flags') + ' · ' + t('best') + ' ' + fqBest('flag') + '</button><button class="btn" id="fqc">🏛️ ' + t('caps') + ' · ' + t('best') + ' ' + fqBest('cap') + '</button></div>';
     h(html);
     autocomplete($('#q'), $('#ql'), openCountry);
     on('[data-go]', function () { openCountry(this.getAttribute('data-go')); });
@@ -400,6 +407,8 @@
       openCountry(pool[Math.floor(Math.random() * pool.length)]);
     };
     $('#mq').onclick = masteredQuiz;
+    $('#fqf').onclick = function () { fq('flag'); };
+    $('#fqc').onclick = function () { fq('cap'); };
     on('[data-set]', function () { runSet(+this.getAttribute('data-set')); });
     if ($('#fixor')) $('#fixor').onclick = orangeFix;
   }
@@ -646,25 +655,38 @@
   function ask(q, head, cb) {
     var picked = null;
     clearMarks(); resetView(); setMapSize('big');
+    var tapped = null;
+    function rebind() { var b = view.querySelector('#hm2'); if (b) b.onclick = home; }
     function stepName() {
       onTap = null;
+      if (tapped) { unmark(tapped, 'pick'); tapped = null; }
       var html = '<div class="bar">' + head + '</div>';
       html += '<div class="qq">' + esc(L(q)) + '</div>';
       html += '<div class="say">1/2 · ' + t('typeName') + '</div>';
       html += '<div class="ac"><input id="qa" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="' + t('search') + '"><ul id="qal"></ul></div>';
-      h(html);
+      h(html); rebind();
+      if (picked) $('#qa').value = C[picked].en;
       autocomplete($('#qa'), $('#qal'), function (id) { picked = id; stepTap(); });
       if (!('ontouchstart' in window)) $('#qa').focus();
     }
     function stepTap() {
       var html = '<div class="bar">' + head + '</div>';
       html += '<div class="qq">' + esc(L(q)) + '</div>';
-      html += '<div class="say">' + t('yourAns') + ': <b>' + esc(nm(picked)) + '</b><br>2/2 · ' + t('nowTap') + '</div>';
-      h(html);
+      html += '<div class="say">' + t('yourAns') + ': <b>' + esc(nm(picked)) + '</b> <button class="mini" id="chg">' + t('changeName') + '</button><br>2/2 · ' + t('nowTap') + '</div>';
+      html += '<div class="say" id="tapped">' + (tapped ? '📍 <b>' + esc(nm(tapped)) + '</b>' : t('tapHint')) + '</div>';
+      html += '<div class="row"><button class="btn' + (tapped ? ' on' : ' ghost') + '" id="sub"' + (tapped ? '' : ' disabled') + '>' + t('submit') + '</button></div>';
+      h(html); rebind();
+      $('#chg').onclick = stepName;
+      $('#sub').onclick = function () {
+        if (!tapped) return;
+        var k = tapped; onTap = null; unmark(k, 'pick');
+        cb(picked === q.a && k === q.a, picked, k);
+      };
       onTap = function (k) {
         if (!k) return;
-        onTap = null;
-        cb(picked === q.a && k === q.a, picked, k);
+        if (tapped) unmark(tapped, 'pick');
+        tapped = k; mark(k, 'pick'); pingAt(k);
+        stepTap();
       };
     }
     stepName();
@@ -827,6 +849,98 @@
       var b = view.querySelector('#hm2'); if (b) b.onclick = home;
     });
     var b = view.querySelector('#hm2'); if (b) b.onclick = home;
+  }
+
+  // ---------- FLAGS + CAPITALS (no map) ----------
+  // capitals: [en, th, note en, note th]
+  var CAP = {
+    US: ['Washington, D.C.', 'วอชิงตัน ดี.ซี.'], CN: ['Beijing', 'ปักกิ่ง'], RU: ['Moscow', 'มอสโก'], IN: ['New Delhi', 'นิวเดลี'],
+    JP: ['Tokyo', 'โตเกียว'], GB: ['London', 'ลอนดอน'], FR: ['Paris', 'ปารีส'], DE: ['Berlin', 'เบอร์ลิน'], IT: ['Rome', 'โรม'],
+    BR: ['Brasília', 'บราซิเลีย'], CA: ['Ottawa', 'ออตตาวา'], AU: ['Canberra', 'แคนเบอร์รา'], MX: ['Mexico City', 'เม็กซิโกซิตี'],
+    EG: ['Cairo', 'ไคโร'], KR: ['Seoul', 'โซล'], UA: ['Kyiv', 'เคียฟ'], IR: ['Tehran', 'เตหะราน'],
+    IL: ['Jerusalem', 'เยรูซาเลม', 'Israel calls Jerusalem its capital, but this is disputed; most embassies are in Tel Aviv.', 'อิสราเอลประกาศให้เยรูซาเลมเป็นเมืองหลวง แต่ยังเป็นข้อพิพาท สถานทูตส่วนใหญ่อยู่ที่เทลอาวีฟ'],
+    PS: ['Ramallah', 'รามัลลอฮ์', 'Ramallah is the seat of government; Palestine declares East Jerusalem as its capital.', 'รามัลลอฮ์เป็นที่ตั้งรัฐบาล ส่วนเมืองหลวงที่ปาเลสไตน์ประกาศคือเยรูซาเลมตะวันออก'],
+    MM: ['Naypyidaw', 'เนปิดอ', 'The capital moved from Yangon in 2005.', 'ย้ายมาจากย่างกุ้งเมื่อปี 2005'],
+    VE: ['Caracas', 'การากัส'],
+    SD: ['Khartoum', 'คาร์ทูม', 'During the war that began in 2023, the government has worked from Port Sudan.', 'ช่วงสงครามที่เริ่มปี 2023 รัฐบาลไปทำงานที่พอร์ตซูดาน'],
+    TW: ['Taipei', 'ไทเป'], KP: ['Pyongyang', 'เปียงยาง'], SA: ['Riyadh', 'ริยาด'], PK: ['Islamabad', 'อิสลามาบัด'],
+    TR: ['Ankara', 'อังการา', 'Not Istanbul, the biggest city.', 'ไม่ใช่อิสตันบูลที่เป็นเมืองใหญ่สุด'],
+    KH: ['Phnom Penh', 'พนมเปญ'], LA: ['Vientiane', 'เวียงจันทน์'],
+    MY: ['Kuala Lumpur', 'กัวลาลัมเปอร์', 'Many government offices are in Putrajaya.', 'หน่วยงานรัฐส่วนใหญ่อยู่ที่ปุตราจายา'],
+    VN: ['Hanoi', 'ฮานอย', 'Not Ho Chi Minh City, the biggest city.', 'ไม่ใช่โฮจิมินห์ซิตีที่เป็นเมืองใหญ่สุด'],
+    PH: ['Manila', 'มะนิลา'],
+    ID: ['Jakarta', 'จาการ์ตา', 'Indonesia is building a new capital, Nusantara, on Borneo.', 'อินโดนีเซียกำลังสร้างเมืองหลวงใหม่ชื่อนูซันตาราบนเกาะบอร์เนียว'],
+    TH: ['Bangkok', 'กรุงเทพฯ']
+  };
+  function flagOf(id) {
+    if (!/^[A-Z]{2}$/.test(id)) return '';
+    return String.fromCharCode(0xD83C, 0xDDE6 + id.charCodeAt(0) - 65, 0xD83C, 0xDDE6 + id.charCodeAt(1) - 65);
+  }
+  function fqPool() {
+    var ids = ['TH'];
+    SHELVES.forEach(function (sh) { sh.ids.forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); }); });
+    return ids.filter(function (id) { return C[id] && CAP[id]; });
+  }
+  function fqS(mode) {
+    if (!S.fq) S.fq = {};
+    if (!S.fq[mode]) S.fq[mode] = { c: {}, best: 0, streak: 0 };
+    return S.fq[mode];
+  }
+  function fqBest(mode) { return (S.fq && S.fq[mode]) ? (S.fq[mode].best || 0) : 0; }
+  function capName(id) { var c = CAP[id]; return c ? (S.lang === 'th' ? c[1] : c[0]) : ''; }
+  function capName2(id) { var c = CAP[id]; return c ? (S.lang === 'th' ? c[0] : c[1]) : ''; }
+  function capNote(id) { var c = CAP[id]; return c && c[2] ? (S.lang === 'th' ? c[3] : c[2]) : ''; }
+  function fq(mode, lastId) {
+    current = function () { fq(mode); };
+    setMapSize('none'); clearMarks(); onTap = null;
+    var F = fqS(mode), pool = fqPool();
+    // missed ones come up more often
+    var bag = [];
+    pool.forEach(function (id) {
+      var r = F.c[id] || { ok: 0, miss: 0 };
+      var w = r.miss > 0 ? 4 : (r.ok >= 3 ? 1 : 2);
+      for (var k = 0; k < w; k++) bag.push(id);
+    });
+    var id; do { id = bag[Math.floor(Math.random() * bag.length)]; } while (pool.length > 1 && id === lastId);
+    // 3 other choices, same continent first
+    var same = shuffle(pool.filter(function (k) { return k !== id && C[k].c === C[id].c; }));
+    var other = shuffle(pool.filter(function (k) { return k !== id && C[k].c !== C[id].c; }));
+    var opts = shuffle([id].concat(same.concat(other).slice(0, 3)));
+    var sel = null;
+    var known = pool.filter(function (k) { var r = F.c[k]; return r && r.ok >= 3 && r.miss === 0; }).length;
+    function label(k) { return mode === 'flag' ? esc(nm(k)) : esc(capName(k)); }
+    function render() {
+      var html = '<div class="bar"><button class="mini" id="hm2">' + t('home') + '</button><span class="sp"></span>' + (mode === 'flag' ? '🏳️ ' + t('flags') : '🏛️ ' + t('caps')) + ' · 🔥 ' + (F.streak || 0) + ' · ' + t('best') + ' ' + (F.best || 0) + '</div>';
+      html += '<div class="sub">' + known + '/' + pool.length + ' ' + t('known') + ' · ' + t('fqNote') + '</div>';
+      if (mode === 'flag') html += '<div class="qq">' + t('flagQ') + '</div><div class="flagbig">' + flagOf(id) + '</div>';
+      else html += '<div class="qq">' + t('capQ') + ' <b>' + esc(nm(id)) + '</b> ' + flagOf(id) + ' ?</div>';
+      html += '<div class="say">' + t('pickOne') + '</div><div class="opts">' + opts.map(function (k) {
+        return '<button class="opt' + (sel === k ? ' on' : '') + '" data-opt="' + k + '">' + label(k) + '</button>';
+      }).join('') + '</div>';
+      html += '<div class="row"><button class="btn' + (sel ? ' on' : ' ghost') + '" id="sub"' + (sel ? '' : ' disabled') + '>' + t('submit') + '</button></div>';
+      h(html);
+      $('#hm2').onclick = home;
+      on('[data-opt]', function () { sel = this.getAttribute('data-opt'); render(); });
+      $('#sub').onclick = function () { if (sel) result(); };
+    }
+    function result() {
+      var ok = sel === id, r = F.c[id] || { ok: 0, miss: 0 };
+      if (ok) { r.ok += 1; if (r.miss > 0) r.miss -= 1; F.streak = (F.streak || 0) + 1; if (F.streak > (F.best || 0)) F.best = F.streak; earn(2, (mode === 'flag' ? 'ธงถูก ' : 'เมืองหลวงถูก ') + nm(id)); }
+      else { r.miss += 1; F.streak = 0; }
+      F.c[id] = r; save();
+      var html = '<div class="bar"><button class="mini" id="hm2">' + t('home') + '</button><span class="sp"></span>🔥 ' + (F.streak || 0) + ' · ' + t('best') + ' ' + (F.best || 0) + '</div>';
+      html += '<div class="big ' + (ok ? 'gr' : 'rdx') + '">' + (ok ? '✓ ' + t('correct') : '✗ ' + t('wrong')) + '</div>';
+      html += '<div class="flagmid">' + flagOf(id) + '</div>';
+      html += '<div class="say">' + t('answer') + ': <b>' + (mode === 'flag' ? esc(nm(id)) + '</b> <small>' + esc(nm2(id)) + '</small>' : esc(capName(id)) + '</b> <small>' + esc(capName2(id)) + '</small> · ' + esc(nm(id))) +
+        (!ok ? '<br>' + t('yourAns') + ': ' + label(sel) + (mode === 'cap' ? ' (' + esc(nm(sel)) + ')' : '') : '') + '</div>';
+      var note = mode === 'cap' ? capNote(id) : '';
+      if (note) html += '<p class="mem">🧠 ' + esc(note) + '</p>';
+      html += '<div class="row"><button class="btn on" id="nx">' + t('nextQ') + '</button></div>';
+      h(html);
+      $('#hm2').onclick = home;
+      $('#nx').onclick = function () { fq(mode, id); };
+    }
+    render();
   }
 
   // ---------- MASTERED QUIZ ----------

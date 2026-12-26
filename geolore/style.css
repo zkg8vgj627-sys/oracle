@@ -107,3 +107,11 @@ textarea { width: 100%; background: #000; color: #39ff7a; border: 1px solid #39f
 .today .say { color: #39ff7a; }
 .tfoot { color: #9dffbd; font-size: 11px; margin-top: 4px; border-top: 1px dashed #1d6b36; padding-top: 4px; }
 .tfoot a { color: #9dffbd; }
+/* v4: flags + capitals (no map), confirm before submit */
+body[data-map="none"] #mapwrap { display: none; }
+.flagbig { font-size: 96px; line-height: 1.1; text-align: center; margin: 10px 0; }
+.flagmid { font-size: 56px; line-height: 1.1; margin: 6px 0; }
+.opts { margin: 6px 0; }
+.opt { display: block; width: 100%; text-align: left; background: #031a0a; color: #39ff7a; border: 1px solid #1d6b36; border-radius: 3px; padding: 12px 10px; margin: 0 0 8px; font-size: 16px; }
+.opt.on { background: #39ff7a; color: #000; border-color: #39ff7a; font-weight: bold; }
+.btn[disabled] { opacity: .45; }
