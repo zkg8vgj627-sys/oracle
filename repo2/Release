@@ -1,0 +1,8 @@
+Origin: SAMOS
+Label: SAMOS
+Suite: stable
+Version: 1.0
+Codename: SAMOS
+Architectures: iphoneos-arm
+Components: main
+Description: SAMOS theme repo

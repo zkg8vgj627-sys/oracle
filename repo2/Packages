@@ -1,0 +1,15 @@
+Package: com.samos.theme
+Name: SAMOS Pink Theme
+Version: 1.0.1
+Architecture: iphoneos-arm
+Description: Pink and red icon theme for SnowBoard.
+Maintainer: SAMOS <samos@localhost>
+Author: SAMOS <samos@localhost>
+Section: Themes
+Installed-Size: 720
+SHA256: 83a3520155b53f4a85129b3f33228f43ef773140cd9308189b6e254afcca8391
+SHA1: 22e524af95e0349b33c8bf56744cee519b58222b
+MD5sum: 0090e3177ca95baa23da1378c2864502
+Size: 644634
+Filename: com.samos.theme_1.0.1_iphoneos-arm.deb
+
