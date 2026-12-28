@@ -19,6 +19,10 @@
   var FACE = { happy: '🧛\u200d♂️', ok: '🧛\u200d♂️', sad: '🥺', sleep: '⚰️', miss: '🥺', tipsy: '🥴', perky: '😳', calm: '😌', cozy: '😊', party: '🥳', full: '😋', touched: '🥹', shy: '☺️', confused: '🤔', spooked: '😱', meh: '😒' };
   var CATS = [['blood', '🩸 เลือด'], ['food', '🍝 ของกิน'], ['drink', '☕ เครื่องดื่ม'], ['decor', '🕯 แต่งปราสาท'], ['outfit', '🎩 ชุด'], ['gift', '🎁 เซอร์ไพรส์']];
   var shopCat = 'blood', flash = '', moveArmed = null;
+  /* new face: wallet mood -> face emotion (arthur-face.js); a reply's face stays a few seconds */
+  var FACE_EMO = { happy: 'idle', ok: 'idle', sad: 'sad', sleep: 'sleep', miss: 'sulk', tipsy: 'tipsy', perky: 'surprised', calm: 'calm', cozy: 'happy', party: 'joy', full: 'happy', touched: 'touched', shy: 'shy', confused: 'confused', spooked: 'surprised', meh: 'meh' };
+  var react = null, idleT = null, showUnk = false;
+  var AF = window.ARTHUR_FACE, AB = window.ARTHUR_BRAIN;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -41,7 +45,7 @@
 
   /* ---------- lines ---------- */
   var L = {
-    hello: ['มาแล้วเหรอครับ{me} ผมรออยู่เลย', 'สวัสดีครับ{me} วันนี้เป็นยังไงบ้าง', 'ได้ยินเสียงประตูปราสาทแล้วรู้เลยว่า{me}มา'],
+    hello: ['มาช้าอีกแล้วนะครับ{me} ผมรอในโลงจนเลือดจะแห้งแล้ว', 'อ้าว มาแล้วเหรอ ฮึ่ม นึกว่าลืมผมไปแล้ว', 'ได้ยินเสียงประตูปราสาทแล้วรู้เลยว่า{me}มา ...ผมไม่ได้ดีใจนะครับ'],
     mood: {
       happy: ['ผมสบายดีครับ อิ่มแล้วก็อารมณ์ดี', 'กำลังเช็ดเขี้ยวให้เงาอยู่ครับ', 'นั่งอ่านหนังสือรอ{me}อยู่ครับ'],
       ok: ['ก็โอเคครับ แต่ถ้ามีเลือดสักถุงจะดีมาก', 'นั่งนับค้างคาวบนเพดานอยู่ครับ ได้ 12 ตัวแล้ว'],
@@ -74,15 +78,15 @@
       spooked: ['อ๊ะ! {icon} {item}!? ตกใจหมดเลยครับ 😱', 'ผมเกือบกลายเป็นค้างคาวบินหนีแล้วครับ {icon} {item} นี่!'],
       meh: ['{icon} {item}... ขอบคุณครับ แต่ผมว่าไม่ค่อยเข้ากับปราสาทเท่าไหร่', 'อืม {icon} {item} ผมเก็บไว้ในตู้ก่อนนะครับ']
     },
-    wish: ['อยากกิน{icon} {item}ครับ', 'วันนี้ผมอยากได้{icon} {item}ครับ ถ้าเป็นไปได้นะ', 'ถ้ามี{icon} {item}ผมจะดีใจมากเลยครับ'],
-    wishGot: ['วันนี้ได้กินของที่อยากแล้วครับ ตอนนี้แค่อยากให้{me}มาคุยด้วย', 'อิ่มใจแล้วครับ ขอบคุณที่จำได้นะ'],
-    wishHungry: ['จริง ๆ อยากได้เลือดก่อนครับ หิวมาก แต่ถ้ามี{icon} {item}ด้วยจะดีใจสุด ๆ'],
-    study: ['เย้! {me}สู้ ๆ นะครับ ผมจะนั่งรอที่หน้าต่าง', 'ไปเลยครับ ทำจบข้อนึงแล้วกลับมาเล่าให้ฟังนะ', 'ผมเตรียมผ้าเช็ดปากรอแล้วครับ 🦇', '{me}เก่งที่สุดเลย ผมจะเฝ้าปราสาทให้'],
+    wish: ['อยากกิน{icon} {item}ครับ ซื้อให้หน่อยสิ ไม่ซื้อผมงอน', 'วันนี้ผมอยากได้{icon} {item}ครับ อย่าทำเป็นไม่ได้ยินนะ', 'ถ้ามี{icon} {item}ผมจะยอมให้ลูบหัวสามครั้งเลยครับ'],
+    wishGot: ['วันนี้ได้กินของที่อยากแล้วครับ ตอนนี้แค่อยากให้{me}มาคุยด้วย ...แป๊บเดียวก็ได้', 'อิ่มใจแล้วครับ ขอบคุณที่จำได้ (ผมก็จำไว้เหมือนกัน)'],
+    wishHungry: ['ของกินไว้ทีหลังครับ ตอนนี้เลือดก่อน หิวจนเขี้ยวสั่นแล้ว แต่ถ้ามี{icon} {item}ด้วยก็...ไม่ปฏิเสธนะ'],
+    study: ['ไปเลยครับ ทำจบข้อนึงแล้วกลับมาอวดผมนะ', 'ขยันจัง...ไปสิครับ ผมจับเวลาอยู่', 'เย้ เหรียญมาแล้ว เอ๊ย {me}สู้ ๆ ครับ', '{me}เก่งที่สุดเลย ผมจะนั่งเฝ้าหน้าต่างรอ'],
     love: ['ผมก็คิดถึง{me}ครับ 🦇', 'กอดแน่น ๆ เลยครับ ระวังเขี้ยวนิดนึงนะ', 'ดีใจทุกครั้งที่{me}เปิดประตูมาครับ'],
     tired: ['พักก่อนก็ได้ครับ{me} วันนี้ทำแค่ข้อเดียวก็นับแล้ว', 'มานั่งจิบชากุหลาบกับผมก่อนไหมครับ ไม่ต้องรีบ', 'ผมอยู่ตรงนี้นะครับ เหนื่อยก็พักได้ สัปดาห์นึงพักได้วันนึงอยู่แล้ว'],
     night: ['ฝันดีครับ{me} ผมจะเฝ้าปราสาทให้เอง', 'นอนเถอะครับ พรุ่งนี้ค่อยมาเล่าให้ฟังนะ', 'ราตรีสวัสดิ์ครับ คืนนี้พระจันทร์สวยมาก'],
     thanks: ['ยินดีครับ', 'ไม่เป็นไรเลยครับ', 'ด้วยความยินดีครับ{me}'],
-    garlic: ['กระเทียม!? อย่านะครับ... ล้อเล่น ผมกินได้นิดหน่อย แต่ขอเป็นสปาเกตตี้ครีมดีกว่า'],
+    garlic: ['กระเทียม!? จะฆ่าผมเหรอครับ ...ล้อเล่น นิดหน่อยได้ แต่ขอเป็นสปาเกตตี้ครีมดีกว่า'],
     fallback: ['ครับ ๆ ผมฟังอยู่', 'อืม... {me}เล่าต่อสิครับ', 'ผมยังไม่ค่อยเข้าใจ แต่ชอบเวลา{me}มาคุยนะครับ', 'จริงเหรอครับ ผมว่า{me}พูดถูก'],
     fed: {
       blood: ['หม่ำ! อร่อยมากครับ', 'ตื่นเต็มตาแล้วครับ ขอบคุณนะ', 'เลือดอุ่น ๆ ชื่นใจที่สุดครับ'],
@@ -143,7 +147,7 @@
     var dayCoins = w.days[today()] || {};
     var h = '<div class="top"><span class="brand">🏰 ปราสาทอาเธอร์</span><span class="clock">' + hhmm(Date.now()) + '</span></div>';
     h += '<div class="castle ' + w.mood + '"><div class="decor">' + w.decor.map(function (id) { var it = OW.item(id), n = owned(w, id); return it ? it.icon + (n > 1 ? '<sup>×' + n + '</sup>' : '') : ''; }).join(' ') + '</div>' +
-      '<div class="pbig">' + (FACE[w.mood] || '🧛\u200d♂️') + fit + '</div><div class="pname">' + esc(p.name) + '</div><div class="hp">' + hp + '</div>' +
+      (AF ? '<div class="pface" id="pface" role="img" aria-label="หน้าอาเธอร์ แตะเพื่อลูบหัว"></div>' + (fit ? '<div class="fit">' + fit + '</div>' : '') : '<div class="pbig">' + (FACE[w.mood] || '🧛\u200d♂️') + fit + '</div>') + '<div class="pname">' + esc(p.name) + '</div>' + (AF ? '<button class="ghost small look" id="look">🎭 สลับลุค</button>' : '') + '<div class="hp">' + hp + '</div>' +
       '<div class="small">' + esc(p.nick || 'อาเธอร์') + ' · ' + (MOOD[w.mood] || 'เฉย ๆ') + ' · 🪙 ' + w.coins + ' · 🔥 ' + w.streak.n + ' วัน</div></div>';
     if (flash) { h += '<div class="flash">' + esc(flash) + '</div>'; flash = ''; }
     /* today */
@@ -159,9 +163,14 @@
     /* chat */
     var chat = p.chat.slice(-20);   /* about 5 show at once, scroll up for older ones */
     if (!chat.length) chat = [['pet', fill(pick(L.hello)), Date.now()]];
-    h += '<div class="chat" id="chat">' + chat.map(function (m) { return '<div class="bub ' + (m[0] === 'me' ? 'me' : 'pet') + '">' + esc(m[1]) + '</div>'; }).join('') + '</div>';
+    var lastPet = -1; chat.forEach(function (m, j) { if (m[0] !== 'me') lastPet = j; });
+    var mini = AF ? AF.svg(react && react.until > Date.now() ? react.k : (FACE_EMO[w.mood] || 'idle'), {}) : '';
+    h += '<div class="chat" id="chat">' + chat.map(function (m, j) {
+      var b = '<div class="bub ' + (m[0] === 'me' ? 'me' : 'pet') + '">' + esc(m[1]) + '</div>';
+      return j === lastPet && mini ? '<div class="prow"><div class="mini">' + mini + '</div>' + b + '</div>' : b;
+    }).join('') + '</div>';
     h += '<form class="say" id="sayf"><input id="sayi" type="text" maxlength="120" autocomplete="off" placeholder="พิมพ์คุยกับอาเธอร์..."><button class="primary" type="submit">ส่ง</button></form>';
-    h += '<div class="chips">' + ['อยากกินอะไรไหม', 'ทำอะไรอยู่', 'เดี๋ยวไปอ่านหนังสือนะ', 'เล่าเรื่องตัวเองหน่อย', 'ฝันดีนะ'].map(function (c) { return '<button class="chip" data-say="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>';
+    h += '<div class="chips">' + ['อยากกินอะไรไหม', 'ทำอะไรอยู่', 'เดี๋ยวไปอ่านหนังสือนะ', 'เล่าเรื่องตัวเองหน่อย', 'tell me a joke', 'ฝันดีนะ'].map(function (c) { return '<button class="chip" data-say="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>';
     if (p.door) h += '<button class="ghost wide" data-door="niti">📚 ไปห้อง NITI</button>';
     /* bag */
     var inv = OW.SHOP.filter(function (it) { return w.inv[it.id] > 0 && it.use; });
@@ -178,6 +187,7 @@
         '<span class="buy">' + (own ? '<small class="dim">มี ×' + own + '</small> ' : '') + '<button class="ghost small" data-buy="' + it.id + '"' + (w.coins < it.price ? ' disabled' : '') + '>🪙 ' + it.price + '</button></span></div>';
     }).join('');
     if (shopCat === 'food') h += '<div class="dim small">ของกินในปราสาทเป็นวีแกนทั้งหมด</div>';
+    if (AB) { var mem = AB.mem(); if (mem.unknown.length) h += '<button class="ghost wide small" id="unk">📝 คำที่อาเธอร์ยังไม่เข้าใจ (' + mem.unknown.length + ')</button>' + (showUnk ? '<div class="dim small">ก๊อปไปส่งให้ Claude เติมสมองอาเธอร์ได้</div><textarea id="unkt" rows="5" readonly>' + esc(mem.unknown.join('\n')) + '</textarea><button class="ghost small" id="unkc">ล้างรายการ</button>' : ''); }
     h += '<div class="row btns"><button class="ghost" id="rcpt">🧾 ใบเสร็จเหรียญ</button><button class="ghost" id="move">♻️ ย้ายข้อมูลเข้าปราสาท</button></div>';
     h += '<div class="dim small">เลือดลดทีละหยดทุก 6 ชั่วโมง (ไม่ตาย แค่หลับ) · streak นับวันที่ได้เหรียญจากแอปไหนก็ได้ พักได้สัปดาห์ละวัน · ข้อมูลอยู่ในไอคอนนี้เท่านั้น</div>';
     V.innerHTML = h; window.scrollTo(0, 0);
@@ -203,6 +213,11 @@
         main();
       };
     });
+    var pf = V.querySelector('#pface');
+    if (pf && AF) { AF.mount(pf, FACE_EMO[w.mood] || 'idle', react); idle(); }
+    bind('#look', function () { AF.style(AF.style() === 'count' ? 'emo' : 'count'); var y = window.pageYOffset; main(); window.scrollTo(0, y); });
+    bind('#unk', function () { showUnk = !showUnk; var y = window.pageYOffset; main(); window.scrollTo(0, y); });
+    bind('#unkc', function () { AB.clearUnknown(); showUnk = false; var y = window.pageYOffset; main(); window.scrollTo(0, y); });
     bind('#rcpt', function () { receipt(0); });
     bind('#move', moveIn);
     var gf = V.querySelector('#giftf');
@@ -239,15 +254,51 @@
     flash = 'ส่ง ' + icon + ' ' + name + ' แล้ว' + (cost ? ' −' + cost + ' 🪙' : '');
     main();
   }
+  /* the castle's own topics stay with the old lines: wishes and the shop, the NITI door, coins, Kafka Lane stories */
+  var LOCAL = /(กระเทียม|อยากกิน|หิว|กินอะไร|อยากได้|ดื่มอะไร|กินไร|อ่าน|เรียน|ทวน|หาเลี้ยง|หาเงิน|ทำงาน|เก็บเหรียญ|ไปทำ|ติว|เหรียญ|coin|ตัวเอง|มาจากไหน|ซอย|นิทาน|เรื่องเล่า|เล่าเรื่อง|ทำอะไรอยู่|ทำไรอยู่)/;
+  function local(text) {
+    var t = String(text || '').toLowerCase(), w = OW.state();
+    if (!LOCAL.test(t)) return null;
+    var r = reply(text), f = 'idle';
+    if (/กระเทียม/.test(t)) f = 'surprised';
+    else if (/(อยากกิน|หิว|กินอะไร|อยากได้|ดื่มอะไร|กินไร)/.test(t)) f = w.pet.hp <= 2 ? 'sad' : 'naughty';
+    else if (r.door || /(เหรียญ|coin)/.test(t)) f = 'smug';
+    else if (/(ตัวเอง|มาจากไหน|ซอย|นิทาน|เรื่องเล่า|เล่าเรื่อง)/.test(t)) f = 'thinking';
+    else f = FACE_EMO[w.mood] || 'idle';
+    r.face = f; return r;
+  }
+  function idle() {
+    clearTimeout(idleT);
+    idleT = setTimeout(function () {
+      if (document.hidden || !AF || AF.now() !== 'idle') return;
+      AF.set('sulk');                                            /* ignored for a while: a little pout */
+      idleT = setTimeout(function () { if (!document.hidden && AF.now() === 'sulk') AF.set('sleepy'); }, 180000);
+    }, 90000);
+  }
   function talk(text) {
+    var t = String(text || '').toLowerCase(), w = OW.state(), r;
     OW.say('me', text);
-    var r = reply(text);
+    if (/แม่/.test(t)) OW.set('callMe', 'แม่'); else if (/เอส/.test(t)) OW.set('callMe', 'เอส');
+    if (AB) {
+      var nt = nitiToday();
+      r = AB.think(text, { me: me(), hp: w.pet.hp, streak: w.streak.n, due: nt ? nt.filter(function (x) { return !x.done; }).length : null,
+        asleep: w.mood === 'sleep' ? pick(L.mood.sleep) : '', local: local });
+    }
+    if (!r) r = reply(text);
     OW.say('pet', r.say);
     OW.set('door', r.door ? 1 : 0);
     if (r.shop) shopCat = r.shop;
-    main();
+    react = r.face ? { k: r.face, until: Date.now() + 5000 } : null;
+    var y = window.pageYOffset; main(); window.scrollTo(0, y);
     var i = V.querySelector('#sayi'); if (i && !('ontouchstart' in window)) i.focus();
   }
+  if (AF) AF.onPat(function (tooMuch) {
+    if (!tooMuch) return;
+    var line = 'พอแล้วครับ! ผมม้าพังหมดแล้ว';
+    OW.say('pet', line);
+    var ch = V.querySelector('#chat');
+    if (ch) { var d = document.createElement('div'); d.className = 'bub pet'; d.textContent = line; ch.appendChild(d); ch.scrollTop = ch.scrollHeight; }
+  });
 
   /* ---------- RECEIPT ---------- */
   function receipt(page) {

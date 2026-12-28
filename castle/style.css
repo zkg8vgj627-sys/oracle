@@ -71,3 +71,34 @@ textarea { width: 100%; font: 13px monospace; color: #f3e6d0; background: #1d081
 .gift .gicon { width: 3.2em; text-align: center; }
 .gift .gcost { display: flex; align-items: center; gap: 4px; }
 .gift .gcost input { width: 4.2em; }
+/* Arthur's new face (arthur-face.js) */
+.pface { width: 100%; max-width: 340px; margin: 2px auto 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: radial-gradient(ellipse at 50% 40%, #2a0c19, #0a0105 72%); }
+.aface svg, .mini svg { display: block; width: 100%; height: auto; }
+.aface.dim svg { opacity: .6; }
+.aface.bounce svg { -webkit-animation: afbob .7s ease-in-out infinite; animation: afbob .7s ease-in-out infinite; }
+.aface.sway svg { -webkit-animation: afsway 3.2s ease-in-out infinite; animation: afsway 3.2s ease-in-out infinite; }
+.aface.beat svg { -webkit-animation: afbeat .9s ease-in-out infinite; animation: afbeat .9s ease-in-out infinite; }
+.aface.shake svg { -webkit-animation: afshake .35s linear infinite; animation: afshake .35s linear infinite; }
+.aface .fl { -webkit-animation: affloat 2.2s ease-in-out infinite; animation: affloat 2.2s ease-in-out infinite; }
+.aface .pl { -webkit-animation: afpulse 1.1s ease-in-out infinite; animation: afpulse 1.1s ease-in-out infinite; }
+.aface .dr { -webkit-animation: afdrip 1.6s ease-in infinite; animation: afdrip 1.6s ease-in infinite; }
+@-webkit-keyframes afbob { 0%, 100% { -webkit-transform: translateY(0); } 50% { -webkit-transform: translateY(-3%); } }
+@keyframes afbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+@-webkit-keyframes afsway { 0%, 100% { -webkit-transform: rotate(-2.5deg); } 50% { -webkit-transform: rotate(2.5deg); } }
+@keyframes afsway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@-webkit-keyframes afbeat { 0%, 100% { -webkit-transform: scale(1); } 40% { -webkit-transform: scale(1.04); } }
+@keyframes afbeat { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.04); } }
+@-webkit-keyframes afshake { 0%, 100% { -webkit-transform: translateX(0); } 25% { -webkit-transform: translateX(-1%); } 75% { -webkit-transform: translateX(1%); } }
+@keyframes afshake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1%); } 75% { transform: translateX(1%); } }
+@-webkit-keyframes affloat { 0%, 100% { -webkit-transform: translateY(0); } 50% { -webkit-transform: translateY(-8px); } }
+@keyframes affloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@-webkit-keyframes afpulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@keyframes afpulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@-webkit-keyframes afdrip { 0% { -webkit-transform: translateY(0); opacity: .95; } 80% { opacity: .95; } 100% { -webkit-transform: translateY(40px); opacity: 0; } }
+@keyframes afdrip { 0% { transform: translateY(0); opacity: .95; } 80% { opacity: .95; } 100% { transform: translateY(40px); opacity: 0; } }
+.fit { font-size: 22px; margin-top: 2px; }
+.prow { display: flex; align-items: flex-end; }
+.prow .bub { margin-left: 6px; }
+.mini { width: 54px; flex: none; border-radius: 10px; overflow: hidden; background: #0a0105; }
+@media (prefers-reduced-motion: reduce) { .aface svg, .aface .fl, .aface .pl, .aface .dr { -webkit-animation: none; animation: none; } }
+.look { font-size: 12px; padding: 4px 10px; margin: 4px 0 2px; border-radius: 14px; }

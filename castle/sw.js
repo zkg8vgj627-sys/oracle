@@ -1,8 +1,8 @@
 // ปราสาทอาเธอร์ offline cache. Bump VERSION whenever any file changes.
 // v4: network first. On Wi-Fi the app always gets the newest files; offline it falls back to the saved copy.
-var VERSION = 'castle-v6';
+var VERSION = 'castle-v7';
 /* Only ever delete our OWN old caches: castle, oracle, niti, pi and geolore live on the same site. */
-var FILES = ['./', 'index.html', 'style.css', 'wallet.js', 'lines.js', 'castle.js', 'manifest.json', 'icon-180.png'];
+var FILES = ['./', 'index.html', 'style.css', 'wallet.js', 'lines.js', 'arthur-face.js', 'arthur-brain.js', 'castle.js', 'manifest.json', 'icon-180.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) {
     return Promise.all(FILES.map(function (f) {
