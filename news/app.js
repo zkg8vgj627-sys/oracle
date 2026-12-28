@@ -109,11 +109,19 @@
   }
   function importPack(text) {
     var r = parsePack(text); if (r.err) return r;
-    var had = !!S.packs[r.pack.date];
-    S.packs[r.pack.date] = r.pack; S.cur = r.pack.date;
+    var old = S.packs[r.pack.date], had = !!old;
+    if (old) {
+      /* same date pasted again: merge, so a long day can come in parts (ส่วนที่ 1, 2, ...) */
+      var byId = {}; (old.stories || []).forEach(function (s, i) { byId[s.id] = i; });
+      r.pack.stories.forEach(function (s) { if (byId[s.id] != null) old.stories[byId[s.id]] = s; else old.stories.push(s); });
+      var gkId = {}; (old.gk || []).forEach(function (g, i) { gkId[g.theme.id] = i; });
+      (r.pack.gk || []).forEach(function (g) { if (!old.gk) old.gk = []; if (gkId[g.theme.id] != null) old.gk[gkId[g.theme.id]] = g; else old.gk.push(g); });
+      old.stories.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+    } else S.packs[r.pack.date] = r.pack;
+    S.cur = r.pack.date;
     var nb = addToBank(r.pack);
-    if (!save()) { delete S.packs[r.pack.date]; return { err: 'เครื่องเต็ม ลองลบชุดเก่าใน ⚙ ก่อน' }; }
-    return { ok: true, date: r.pack.date, n: r.pack.stories.length, bank: nb, replaced: had, skipped: r.skipped };
+    if (!save()) { if (!had) delete S.packs[r.pack.date]; return { err: 'เครื่องเต็ม ลองลบชุดเก่าใน ⚙ ก่อน' }; }
+    return { ok: true, date: r.pack.date, n: S.packs[r.pack.date].stories.length, added: r.pack.stories.length, bank: nb, replaced: had, skipped: r.skipped };
   }
 
   /* ---------- views ---------- */
@@ -245,7 +253,7 @@
   /* ---------- other screens ---------- */
   function pasteView(msg) {
     A.innerHTML = top('วางชุดข่าว', '<button data-a="home">← กลับ</button>') + '<div class="body"><div class="col full"><div class="card">' +
-      '<div class="dim">ในแชทกับพี่ Claude กดก๊อปชุดข่าวทั้งก้อน (กล่องที่ขึ้นต้นด้วย {"app":"NEWSROOM") แล้วแตะในกล่องข้างล่าง เลือกวาง</div>' +
+      '<div class="dim">ในแชทกับพี่ Claude กดก๊อปชุดข่าวทั้งก้อน (กล่องที่ขึ้นต้นด้วย {"app":"NEWSROOM") แล้วแตะในกล่องข้างล่าง เลือกวาง ถ้าวันนั้นมีหลายส่วน วางทีละส่วนได้เลย แอปจะรวมเป็นชุดเดียว</div>' +
       '<textarea id="pk" placeholder="วางชุดข่าวตรงนี้"></textarea>' +
       '<button class="pri big" data-a="import">นำเข้าชุดข่าว</button>' + (msg || '') + '</div></div></div>';
   }
@@ -317,7 +325,7 @@
     else if (a === 'import') {
       var r = importPack(document.getElementById('pk').value);
       if (r.err) pasteView('<div class="msg no">' + esc(r.err) + '</div>');
-      else { view.tab = 'all'; go('home'); toast((r.replaced ? 'แทนชุดเดิม ' : 'ได้ชุดข่าว ') + thDate(r.date) + ' · ' + r.n + ' ข่าว · ข้อใหม่ในคลัง ' + r.bank + ' ข้อ'); }
+      else { view.tab = 'all'; go('home'); toast((r.replaced ? 'เพิ่มเข้าชุด ' : 'ได้ชุดข่าว ') + thDate(r.date) + ' · รวม ' + r.n + ' ข่าว · ข้อใหม่ในคลัง ' + r.bank + ' ข้อ'); }
     }
     else if (a === 'packs') go('packs');
     else if (a === 'pickpack') { S.cur = id; save(); view.tab = 'all'; go('home'); }

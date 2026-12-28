@@ -1,6 +1,6 @@
 // NEWS//ROOM offline cache. Bump VERSION whenever any file changes.
 // network first. On Wi-Fi the app always gets the newest files; offline it falls back to the saved copy.
-var VERSION = 'newsroom-v1';
+var VERSION = 'newsroom-v2';
 /* Only ever delete our OWN old caches: the other SAM//OS apps live on the same site. */
 var FILES = ['./', 'index.html', 'style.css', 'app.js', 'wallet.js', 'manifest.json', 'icon-180.png'];
 self.addEventListener('install', function (e) {
