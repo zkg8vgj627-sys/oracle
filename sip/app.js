@@ -185,7 +185,7 @@
 
     /* glass pane */
     h += '<div class="pane"><div class="ph"><b>น้ำวันนี้</b><span class="n mono">' + S.glasses + ' / ' + S.goal + ' แก้ว</span></div>' + glassHtml() +
-      '<div class="grow"><button class="pri" data-a="drink"' + (S.glasses >= S.goal ? ' disabled' : '') + '>แตะ = ดื่มไปหนึ่งแก้ว</button>' +
+      '<div class="grow"><button class="pri" data-a="drink"' + (S.glasses >= S.goal ? ' disabled' : '') + '>' + (S.glasses ? 'ดื่มอีกแก้ว' : 'แตะ = ดื่มไปหนึ่งแก้ว') + '</button>' +
       (S.glasses ? '<button class="undo" data-a="undrink">แตะพลาด</button>' : '') + '</div></div>';
 
     /* checklist pane */
@@ -199,7 +199,7 @@
         h += '<div class="row readrow' + (S.read ? ' on' : '') + '"><div class="box">' + (S.read ? '✓' : '') + '</div><div class="t">' + esc(x.t) +
           '<div class="dim">' + (S.read ? 'วันนี้อ่านไป ' + S.read + ' รอบ' + (S.read >= READ_PAID ? ' (คะแนนเต็มแล้ว อ่านต่อได้)' : '') : 'ทีละนิดก็นับ') + '</div>' +
           (S.read ? '<div class="pages">' + pages + '</div>' : '') + '</div>' +
-          (S.read ? '<button data-a="readless">−</button>' : '') + '<span class="cnt mono">' + S.read + '</span><button class="pri" data-a="read">+ รอบ</button></div>';
+          '<div class="rctl">' + (S.read ? '<button data-a="readless">-</button>' : '') + '<span class="cnt mono">' + S.read + ' รอบ</span><button class="pri" data-a="read">+ อ่านอีกรอบ</button></div></div>';
       } else {
         h += row('', S.ex[x.id], x.t, PTS.extra, 'data-a="ex" data-id="' + x.id + '"');
       }

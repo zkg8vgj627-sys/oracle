@@ -61,9 +61,11 @@ button[disabled] { opacity: .45; }
 .row.on .t { color: #f5e1e8; }
 .pts { color: #ffc878; font-size: 14px; margin-left: 8px; white-space: nowrap; }
 .sub { color: #aa8291; font-size: 13px; margin: 8px 2px 6px; }
-.readrow { cursor: default; }
+.readrow { cursor: default; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.readrow .t { min-width: 0; }
+.rctl { width: 100%; text-align: right; margin-top: 6px; }
 .readrow .t { color: #f5e1e8; }
-.readrow .cnt { color: #ff96be; font-weight: bold; margin: 0 8px; min-width: 18px; text-align: center; }
+.readrow .cnt { display: inline-block; color: #ff96be; font-weight: bold; margin: 0 10px; text-align: center; }
 .readrow button { padding: 4px 10px; }
 .readrow .pri { padding: 4px 12px; }
 .pages { margin-top: 4px; line-height: 0; }
