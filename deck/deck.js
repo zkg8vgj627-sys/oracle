@@ -7,6 +7,7 @@
   var APPS = [
     { id: 'niti', tag: 'LAW', g: '\u00a7', name: 'NITI//LAW', th: 'ทวนกฎหมาย', url: '../niti/' },
     { id: 'geolore', tag: 'GEO', g: '\u25ce', name: 'GEO//LORE', th: 'แผนที่โลก', url: '../geolore/' },
+    { id: 'news', tag: 'NEWS', g: '\u00bb', name: 'NEWS//ROOM', th: 'ข่าวไทยและรอบโลก', url: '../news/' },
     { id: 'oracle', tag: 'DAY', g: '\u25c6', name: 'ORACLE', th: 'เครื่องพยากรณ์ Doomsday', url: '../' },
     { id: 'pi', tag: 'PI', g: '\u03c0', name: 'π', th: 'ท่องพาย', url: '../pi/' },
     { id: 'money', tag: 'GOLD', g: '$', name: 'TREASURE', th: 'Treasure Hunting', url: '../money/' },
@@ -39,6 +40,14 @@
       return { txt: 'วันนี้ ' + done + '/' + s.today.ids.length + ' ข้อ', warn: done < s.today.ids.length, cards: n };
     }
     return { txt: 'ยังไม่ได้เปิดวันนี้', warn: true, cards: n };
+  }
+  function newsInfo() {
+    var s = ls('newsroom-v1'); if (!s || !s.packs) return { txt: 'ยังไม่มีชุดข่าว', warn: true };
+    var ds = Object.keys(s.packs).sort(); if (!ds.length) return { txt: 'ยังไม่มีชุดข่าว', warn: true };
+    var p = s.packs[ds[ds.length - 1]], st = p.stories || [], rd = 0;
+    st.forEach(function (x) { if ((s.read || {})[x.id]) rd++; });
+    var fresh = p.date === dk(Date.now());
+    return { txt: (fresh ? 'ชุดวันนี้ ' : 'ชุดล่าสุด ' + p.date + ' ') + 'อ่านแล้ว ' + rd + '/' + st.length, warn: !fresh || rd < st.length };
   }
   function geoInfo() {
     var s = ls(KEYS.geolore); if (!s || !s.c) return { txt: 'ยังไม่เคยเปิด' };
@@ -116,6 +125,7 @@
     var el = document.getElementById('side'); if (!el) return;
     var a = APPS[sel], w = wallet(), h = '<h4>' + esc(a.name) + '</h4>';
     if (a.id === 'niti') { var ni = nitiInfo(); h += '<div class="l ' + (ni.warn ? 'warn' : 'ok') + '">' + esc(ni.txt) + '</div><div class="l dim">ทำกล่อง "วันนี้ทำอะไรดี" ให้ครบ</div>'; }
+    else if (a.id === 'news') { var nw = newsInfo(); h += '<div class="l ' + (nw.warn ? 'warn' : 'ok') + '">' + esc(nw.txt) + '</div><div class="l dim">วางชุดข่าวจากแชท อ่าน แล้วทำควิซ</div>'; }
     else if (a.id === 'geolore') { var gi = geoInfo(); h += '<div class="l ' + (gi.warn ? 'warn' : '') + '">' + esc(gi.txt) + '</div><div class="l dim">เลือกประเทศ ดูเพื่อนบ้าน ทวนตามรอบ</div>'; }
     else if (a.id === 'oracle') { var o = ls(KEYS.oracle) || {}; h += '<div class="l">ตอบวันในสัปดาห์ กด 0 ถึง 6</div>' + (o.best > 0 ? '<div class="l dim">ถูกติดกันสูงสุด ' + esc(o.best) + ' ข้อ</div>' : ''); }
     else if (a.id === 'pi') { var p = ls(KEYS.pi) || {}; h += '<div class="l">พิมพ์ตัวเลขพายต่อกันให้ยาวที่สุด</div>' + (p.best > 0 ? '<div class="l dim">ไกลสุด ' + esc(p.best) + ' หลัก</div>' : ''); }
