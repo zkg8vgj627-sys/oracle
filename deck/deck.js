@@ -12,7 +12,8 @@
     { id: 'pi', tag: 'PI', g: '\u03c0', name: 'π', th: 'ท่องพาย', url: '../pi/' },
     { id: 'money', tag: 'GOLD', g: '$', name: 'TREASURE', th: 'Treasure Hunting', url: '../money/' },
     { id: 'castle', tag: 'CRYPT', g: '\u265c\ufe0e', name: 'CASTLE', th: 'ปราสาทอาเธอร์', url: '../castle/' },
-    { id: 'veagainst', tag: 'VEG', g: 'VE', name: '[VE]A[GA]I[N]ST', th: 'เช็กแบรนด์และวีแกน', url: '../veagainst/' }
+    { id: 'veagainst', tag: 'VEG', g: 'VE', name: '[VE]A[GA]I[N]ST', th: 'เช็กแบรนด์และวีแกน', url: '../veagainst/' },
+    { id: 'sip', tag: 'SIP', g: '\u25bd', name: 'SIP//DAY', th: 'น้ำ ยา วิตามิน อ่านหนังสือ', url: '../sip/' }
   ];
   var KEYS = { niti: 'niti-v1', geolore: 'geolore.v1', oracle: 'ddoracle.v1', pi: 'piapp.v1' };
   /* number row on a Thai (Kedmanee) layout, so 1-9 still work when the keyboard is set to Thai */
@@ -40,6 +41,12 @@
       return { txt: 'วันนี้ ' + done + '/' + s.today.ids.length + ' ข้อ', warn: done < s.today.ids.length, cards: n };
     }
     return { txt: 'ยังไม่ได้เปิดวันนี้', warn: true, cards: n };
+  }
+  function sipInfo() {
+    var s = ls('sipday-v1'), d = new Date(), k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    if (!s || s.day !== k) return { txt: 'วันนี้ยังไม่ได้ติ๊ก', warn: true };
+    var m = s.meds || {}, mn = (m.am ? 1 : 0) + (m.pm ? 1 : 0) + (m.b12 ? 1 : 0), g = s.goal || 8;
+    return { txt: 'น้ำ ' + (s.glasses || 0) + '/' + g + ' แก้ว · ยา ' + mn + '/3', warn: (s.glasses || 0) < g || mn < 3 };
   }
   function newsInfo() {
     var s = ls('newsroom-v1'); if (!s || !s.packs) return { txt: 'ยังไม่มีชุดข่าว', warn: true };
@@ -130,6 +137,7 @@
     else if (a.id === 'oracle') { var o = ls(KEYS.oracle) || {}; h += '<div class="l">ตอบวันในสัปดาห์ กด 0 ถึง 6</div>' + (o.best > 0 ? '<div class="l dim">ถูกติดกันสูงสุด ' + esc(o.best) + ' ข้อ</div>' : ''); }
     else if (a.id === 'pi') { var p = ls(KEYS.pi) || {}; h += '<div class="l">พิมพ์ตัวเลขพายต่อกันให้ยาวที่สุด</div>' + (p.best > 0 ? '<div class="l dim">ไกลสุด ' + esc(p.best) + ' หลัก</div>' : ''); }
     else if (a.id === 'veagainst') { h += '<div class="l">พิมพ์ชื่อแบรนด์ ดูวีแกนและ 4 เกณฑ์ของเอส</div><div class="l dim">เช็กส่วนผสมบนฉลากได้ ไม่ต่อเน็ตก็ใช้ได้</div>'; }
+    else if (a.id === 'sip') { var si = sipInfo(); h += '<div class="l ' + (si.warn ? 'warn' : 'ok') + '">' + esc(si.txt) + '</div><div class="l dim">แตะแก้วไวน์ทุกครั้งที่ดื่มน้ำ</div>'; }
     else if (a.id === 'money') { h += '<div class="l">กองโจร · Athena\'s shield</div><div class="l dim">จดเงินเก็บ ได้เหรียญให้อาเธอร์</div>'; }
     else if (a.id === 'castle') {
       var pi2 = petInfo(w), hp = '';
