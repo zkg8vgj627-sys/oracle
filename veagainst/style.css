@@ -1,0 +1,83 @@
+/* [VE]A[GA]I[N]ST · จอเรืองแสงสีทองบนม่วงดำแบบ SAM//OS ไม่มีพื้นขาว */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #0c0309; color: #f2cf7e; font: 15px/1.55 "Thonburi", Menlo, monospace; -webkit-text-size-adjust: 100%; }
+body { background: radial-gradient(ellipse at 50% 40%, #2a0a20 0%, #14040f 55%, #070106 100%) fixed; }
+body:after { content: ''; position: fixed; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0, rgba(0,0,0,.2) 1px, transparent 1px, transparent 3px); }
+#view { height: 100%; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+a { color: #f7b9d6; }
+.top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px; border-bottom: 1px solid #5c2140; }
+.home { font-family: Menlo, monospace; font-size: 13px; text-decoration: none; color: #c88fae; border: 1px solid #5c2140; border-radius: 6px; padding: 4px 8px; }
+.brand { font-family: Menlo, monospace; font-weight: bold; letter-spacing: 2px; color: #ffe1a0; text-shadow: 0 0 8px rgba(242,207,126,.6); }
+.brand .ve { color: #8ef0a0; text-shadow: 0 0 8px rgba(120,230,140,.6); }
+.tabs { display: flex; gap: 6px; flex: 1; }
+.tabs button { font: inherit; font-size: 14px; color: #c9a25c; background: transparent; border: 1px solid #4a1a33; border-radius: 6px; padding: 5px 10px; }
+.tabs button.on { color: #14040f; background: #f2cf7e; border-color: #f2cf7e; }
+.net { font-family: Menlo, monospace; font-size: 12px; color: #8ef0a0; }
+.net.off { color: #c88fae; }
+#main { flex: 1; min-height: 0; }
+#main.split { display: flex; }
+.left, .right, #main.single { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 14px 40px; }
+.left { width: 40%; border-right: 1px solid #3a1228; }
+.right { flex: 1; }
+#main.single { max-width: 760px; margin: 0 auto; width: 100%; }
+.sbox { display: flex; align-items: center; border: 1px solid #8a4a6c; border-radius: 8px; padding: 2px 10px; background: rgba(0,0,0,.35); box-shadow: 0 0 10px rgba(242,207,126,.12) inset; }
+.sbox .pr { color: #8ef0a0; font-family: Menlo, monospace; margin-right: 6px; }
+input, textarea, select { font: inherit; color: #ffe1a0; background: rgba(0,0,0,.4); border: 1px solid #5c2140; border-radius: 6px; padding: 8px 10px; width: 100%; -webkit-appearance: none; appearance: none; }
+.sbox input { border: 0; background: transparent; padding: 9px 0; font-size: 16px; outline: none; }
+input::placeholder, textarea::placeholder { color: #7d5a6c; }
+select { width: auto; background-image: none; }
+textarea { min-height: 70px; resize: vertical; }
+.ingbox { min-height: 110px; }
+h3 { font-size: 13px; font-weight: normal; letter-spacing: 1px; color: #ffe1a0; border-bottom: 1px dashed #5c2140; margin: 16px 0 6px; padding-bottom: 3px; }
+.list .row { display: flex; align-items: center; gap: 8px; padding: 8px 6px; border-bottom: 1px solid #2a0c1d; cursor: pointer; }
+.row.cur { background: rgba(242,207,126,.08); }
+.row.sel { background: rgba(242,207,126,.16); box-shadow: inset 3px 0 0 #f2cf7e; }
+.rn { flex: 1; min-width: 0; }
+.via { color: #c88fae; font-size: 13px; }
+.vt { font-size: 12px; white-space: nowrap; }
+.dot { width: 20px; text-align: center; font-family: Menlo, monospace; }
+.mine { font-size: 11px; color: #8ef0a0; border: 1px solid #3c6b47; border-radius: 4px; padding: 0 4px; }
+.dim { color: #a5838f; }
+.small { font-size: 12.5px; }
+.v-fail { color: #ff6f86; text-shadow: 0 0 6px rgba(255,90,120,.45); }
+.v-warn { color: #ffbe4a; text-shadow: 0 0 6px rgba(255,180,60,.4); }
+.v-pass { color: #8ef0a0; text-shadow: 0 0 6px rgba(120,230,140,.4); }
+.v-egg  { color: #ffe27a; }
+.badge { display: inline-block; font-weight: bold; font-family: Menlo, "Thonburi", monospace; border: 1px solid currentColor; border-radius: 8px; padding: 6px 12px; margin: 4px 0 8px; white-space: nowrap; }
+.card { padding-bottom: 20px; }
+.dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.dn { font-size: 22px; color: #ffe1a0; text-shadow: 0 0 8px rgba(242,207,126,.5); }
+.meta { margin: 3px 0; font-size: 14px; }
+.meta b { color: #c88fae; font-weight: normal; margin-right: 4px; }
+.crit { border: 1px solid #3a1228; border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: rgba(0,0,0,.25); }
+.ch { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #ffe1a0; }
+.cv { font-size: 13px; white-space: nowrap; }
+.iss { padding: 6px 0 4px; border-top: 1px dashed #2f0f22; margin-top: 6px; font-size: 14px; }
+.ch + .iss { border-top: 0; }
+.none-i { color: #a5838f; }
+.src { display: block; font-size: 12px; color: #d8a3c0; margin-top: 3px; word-break: break-word; text-decoration: none; }
+.veg { font-size: 14px; }
+.gchip { display: inline-block; border-radius: 5px; padding: 0 6px; margin-right: 4px; font-size: 13px; border: 1px solid currentColor; }
+.g-yes { color: #8ef0a0; } .g-mix { color: #ffbe4a; } .g-no { color: #ff6f86; } .g-unk { color: #a5838f; }
+button { font: inherit; color: #f2cf7e; background: transparent; border: 1px solid #8a4a6c; border-radius: 6px; padding: 8px 12px; margin: 6px 0; }
+button:active { background: #2a0c1d; }
+.primary { display: block; width: 100%; background: #f2cf7e; color: #14040f; border-color: #f2cf7e; font-weight: bold; }
+.ghost { border-color: #4a1a33; }
+.btns { display: flex; gap: 8px; }
+.btns button { flex: 1; }
+.hello { padding-top: 10px; }
+.hello .big { font-size: 18px; color: #ffe1a0; }
+.legend { margin-top: 14px; line-height: 2; font-size: 14px; }
+.none { padding: 14px 4px; }
+.form label { display: block; margin: 10px 0; font-size: 14px; color: #c88fae; }
+.form label input, .form label select { margin-top: 4px; color: #ffe1a0; }
+.form .crit input { margin-top: 6px; }
+/* แนวตั้งหรือจอแคบ: เรียงเป็นแถวเดียว */
+@media (max-width: 699px) and (orientation: portrait) {
+  #main.split { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .left { width: 100%; border-right: 0; border-bottom: 1px solid #3a1228; max-height: 48vh; }
+  .right { overflow: visible; }
+  .tabs { order: 3; flex-basis: 100%; }
+}
