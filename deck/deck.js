@@ -10,7 +10,8 @@
     { id: 'oracle', tag: 'DAY', g: '\u25c6', name: 'ORACLE', th: 'เครื่องพยากรณ์ Doomsday', url: '../' },
     { id: 'pi', tag: 'PI', g: '\u03c0', name: 'π', th: 'ท่องพาย', url: '../pi/' },
     { id: 'money', tag: 'GOLD', g: '$', name: 'TREASURE', th: 'Treasure Hunting', url: '../money/' },
-    { id: 'castle', tag: 'CRYPT', g: '\u265c\ufe0e', name: 'CASTLE', th: 'ปราสาทอาเธอร์', url: '../castle/' }
+    { id: 'castle', tag: 'CRYPT', g: '\u265c\ufe0e', name: 'CASTLE', th: 'ปราสาทอาเธอร์', url: '../castle/' },
+    { id: 'veagainst', tag: 'VEG', g: 'VE', name: '[VE]A[GA]I[N]ST', th: 'เช็กแบรนด์และวีแกน', url: '../veagainst/' }
   ];
   var KEYS = { niti: 'niti-v1', geolore: 'geolore.v1', oracle: 'ddoracle.v1', pi: 'piapp.v1' };
   /* number row on a Thai (Kedmanee) layout, so 1-9 still work when the keyboard is set to Thai */
@@ -118,6 +119,7 @@
     else if (a.id === 'geolore') { var gi = geoInfo(); h += '<div class="l ' + (gi.warn ? 'warn' : '') + '">' + esc(gi.txt) + '</div><div class="l dim">เลือกประเทศ ดูเพื่อนบ้าน ทวนตามรอบ</div>'; }
     else if (a.id === 'oracle') { var o = ls(KEYS.oracle) || {}; h += '<div class="l">ตอบวันในสัปดาห์ กด 0 ถึง 6</div>' + (o.best > 0 ? '<div class="l dim">ถูกติดกันสูงสุด ' + esc(o.best) + ' ข้อ</div>' : ''); }
     else if (a.id === 'pi') { var p = ls(KEYS.pi) || {}; h += '<div class="l">พิมพ์ตัวเลขพายต่อกันให้ยาวที่สุด</div>' + (p.best > 0 ? '<div class="l dim">ไกลสุด ' + esc(p.best) + ' หลัก</div>' : ''); }
+    else if (a.id === 'veagainst') { h += '<div class="l">พิมพ์ชื่อแบรนด์ ดูวีแกนและ 4 เกณฑ์ของเอส</div><div class="l dim">เช็กส่วนผสมบนฉลากได้ ไม่ต่อเน็ตก็ใช้ได้</div>'; }
     else if (a.id === 'money') { h += '<div class="l">กองโจร · Athena\'s shield</div><div class="l dim">จดเงินเก็บ ได้เหรียญให้อาเธอร์</div>'; }
     else if (a.id === 'castle') {
       var pi2 = petInfo(w), hp = '';
