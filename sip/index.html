@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<script>/* SAM//OS: เปิดไอคอนนี้ครั้งแรกของรอบ ไปหน้าบูตก่อน (ปิดได้ในตั้งค่าของ SAM//OS) */
+try { if (!localStorage.getItem('sam-off') && !sessionStorage.getItem('sam-booted') && (localStorage.getItem('sam-ready') || navigator.onLine)) location.replace('../deck/'); } catch (e) {}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="SIP//DAY">
+<meta name="theme-color" content="#0a0105">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>SIP//DAY</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<div class="scan"></div>
+<script src="../niti/wallet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
