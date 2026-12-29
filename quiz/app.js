@@ -190,13 +190,12 @@
     if (c.i >= c.queue.length) return endView();
     var id = c.queue[c.i], it = IX.items[id];
     if (!it) { c.queue.splice(c.i, 1); save(); return quizView(); }
-    var th = IX.themes[it.theme], pm = perm(id), firstLeft = 0, loop = c.queue.length - c.ids.length;
+    var th = IX.themes[it.theme], pm = perm(id), firstLeft = 0, loop = c.queue.length - c.ids.length, again = c.i >= c.ids.length;
     c.ids.forEach(function (x) { if (!c.first[x]) firstLeft++; });
-    var num = c.ids.length - firstLeft + (c.first[id] ? 0 : 1);
-    var head = c.first[id] ? 'วนแก้ข้อที่ผิด' : 'ข้อ ' + num + '/' + c.ids.length;
+    var head = again ? 'วนแก้ข้อที่ผิด' : 'ข้อ ' + (c.i + 1) + '/' + c.ids.length;
     var h = top(SEC[c.sec].t + ' · ' + head + (loop > 0 ? ' · วนแก้ ' + loop : ''), '<button data-a="quit">← พักไว้ก่อน</button>') +
       '<div class="body"><div class="col main"><div class="card">' +
-      '<div class="meta">' + esc(c.sec === 'news' ? 'จากข่าว' + (th.date ? ' ' + thDate(th.date) : '') : (window.QA_CATS && QA_CATS[th.cat]) || 'จาก NEWS//ROOM') + (P(id) && !c.first[id] ? ' · รอบทวน' : '') + '</div>' +
+      '<div class="meta">' + esc(c.sec === 'news' ? 'จากข่าว' + (th.date ? ' ' + thDate(th.date) : '') : (window.QA_CATS && QA_CATS[th.cat]) || 'จาก NEWS//ROOM') + (!again && S.p[id] && S.p[id].last < c.started ? ' · รอบทวน' : '') + '</div>' +
       '<div class="q">' + esc(it.q) + '</div>';
     for (var k = 0; k < 4; k++) {
       var o = pm[k], cls = 'opt';
