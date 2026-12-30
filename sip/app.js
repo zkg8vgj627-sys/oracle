@@ -1,13 +1,18 @@
 /* SIP//DAY · เช็กลิสต์ประจำวันของเอส
    แก้วไวน์: แตะหนึ่งครั้ง = ดื่มน้ำไปหนึ่งแก้ว ระดับในแก้วลดลงจนหมด ขึ้นวันใหม่กลับมาเต็มแก้ว
-   ยาเช้า ยาเย็น วิตามิน B12 · อ่านหนังสือทีละไม่กี่หน้า ติ๊กได้หลายรอบต่อวัน · ส่วนเสริมอื่นเปิดเองได้ในตั้งค่า
+   ยาเช้า ยาเย็น วิตามิน B12 · วิตามินดี (จันทร์ พฤหัส) · น้ำแช่เม็ดแมงลัก · อ่านหนังสือทีละไม่กี่หน้า ติ๊กได้หลายรอบต่อวัน · ส่วนเสริมอื่นเปิดเองได้ในตั้งค่า
    กาชาประจำวัน: สุ่มภารกิจวันละใบ (สุ่มใหม่ได้ 1 ครั้ง) ทำได้แล้วมาติ๊ก
    คะแนนน้อย ๆ เข้ากระเป๋ากลางของอาเธอร์ (OW.earn('sip', ...)) จ่ายครั้งเดียวต่อช่องต่อวัน ติ๊กออกแล้วติ๊กใหม่ไม่ได้ซ้ำ
    iOS 12 safe: ES5 only */
 (function () {
   'use strict';
   var KEY = 'sipday-v1', A = document.getElementById('app');
-  var MEDS = [{ id: 'am', t: 'ยาเช้า' }, { id: 'pm', t: 'ยาเย็น' }, { id: 'b12', t: 'วิตามิน B12' }];
+  /* days: วันในสัปดาห์ที่ช่องนี้ขึ้น (0 = อาทิตย์) ไม่มี = ทุกวัน */
+  var MEDS = [{ id: 'am', t: 'ยาเช้า' }, { id: 'pm', t: 'ยาเย็น' }, { id: 'b12', t: 'วิตามิน B12' },
+    { id: 'vitd', t: 'วิตามินดี', days: [1, 4], note: 'ทุกจันทร์กับพฤหัส' },
+    { id: 'basil', t: 'น้ำแช่เม็ดแมงลัก' }];
+  function dayOf(key) { var p = String(key).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
+  function todayMeds() { var w = dayOf(S.day); return MEDS.filter(function (m) { return !m.days || m.days.indexOf(w) > -1; }); }
   var EXTRAS = [
     { id: 'read', t: 'อ่านหนังสือไม่กี่หน้า', multi: true },
     { id: 'move', t: 'ขยับตัว 10 นาที' },
@@ -62,14 +67,15 @@
   function onExtras() { return EXTRAS.filter(function (x) { return S.on[x.id]; }); }
   function allTicked() {
     if (S.glasses < S.goal) return false;
-    for (var i = 0; i < MEDS.length; i++) if (!S.meds[MEDS[i].id]) return false;
+    var tm = todayMeds();
+    for (var i = 0; i < tm.length; i++) if (!S.meds[tm[i].id]) return false;
     var ex = onExtras();
     for (var j = 0; j < ex.length; j++) { if (ex[j].multi ? S.read < 1 : !S.ex[ex[j].id]) return false; }
     return true;
   }
   function score() {
     var n = S.glasses * PTS.glass;
-    MEDS.forEach(function (m) { if (S.meds[m.id]) n += PTS.med; });
+    todayMeds().forEach(function (m) { if (S.meds[m.id]) n += PTS.med; });
     onExtras().forEach(function (x) { n += x.multi ? Math.min(S.read, READ_PAID) * PTS.read : (S.ex[x.id] ? PTS.extra : 0); });
     if (S.glasses >= S.goal) n += PTS.bonusWater;
     if (allTicked()) n += PTS.bonusAll;
@@ -77,7 +83,7 @@
     return n;
   }
   function maxScore() {
-    var n = S.goal * PTS.glass + MEDS.length * PTS.med + PTS.bonusWater + PTS.bonusAll;
+    var n = S.goal * PTS.glass + todayMeds().length * PTS.med + PTS.bonusWater + PTS.bonusAll;
     onExtras().forEach(function (x) { n += x.multi ? READ_PAID * PTS.read : PTS.extra; });
     n += S.gacha ? rareOf(S.gacha.r).p : RARE[0].p;
     return n;
@@ -174,8 +180,8 @@
       (left ? '' : '<div class="done-msg">หมดแก้วแล้ว เก่งมาก</div>') + '</div>';
   }
 
-  function row(cls, on, txt, pts, attr) {
-    return '<div class="row ' + cls + (on ? ' on' : '') + '" ' + attr + '><div class="box">' + (on ? '✓' : '') + '</div><div class="t">' + esc(txt) + '</div><div class="pts mono">+' + pts + '</div></div>';
+  function row(cls, on, txt, pts, attr, note) {
+    return '<div class="row ' + cls + (on ? ' on' : '') + '" ' + attr + '><div class="box">' + (on ? '✓' : '') + '</div><div class="t">' + esc(txt) + (note ? '<div class="dim">' + esc(note) + '</div>' : '') + '</div><div class="pts mono">+' + pts + '</div></div>';
   }
 
   function render(gulp) {
@@ -190,7 +196,7 @@
 
     /* checklist pane */
     h += '<div class="pane"><div class="ph"><b>ของประจำวัน</b></div>';
-    MEDS.forEach(function (m) { h += row('', S.meds[m.id], m.t, PTS.med, 'data-a="med" data-id="' + m.id + '"'); });
+    todayMeds().forEach(function (m) { h += row('', S.meds[m.id], m.t, PTS.med, 'data-a="med" data-id="' + m.id + '"', m.note); });
     var ex = onExtras();
     if (ex.length) h += '<div class="sub">ส่วนเสริม</div>';
     ex.forEach(function (x) {
@@ -286,6 +292,6 @@
   setInterval(wake, 60000);
 
   S = load(); roll(); render();
-  window.SIP = { state: function () { return S; }, score: score, maxScore: maxScore, drink: drink, readMore: readMore, toggleMed: toggleMed, roll: roll, render: render, drawGacha: drawGacha, gachaDone: gachaDone, GACHA: GACHA };
+  window.SIP = { state: function () { return S; }, score: score, maxScore: maxScore, drink: drink, readMore: readMore, toggleMed: toggleMed, roll: roll, render: render, drawGacha: drawGacha, gachaDone: gachaDone, GACHA: GACHA, todayMeds: todayMeds };
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
 })();
