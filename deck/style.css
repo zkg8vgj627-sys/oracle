@@ -70,3 +70,7 @@ body { font-family: Menlo, "Courier New", monospace, "Thonburi"; color: #ff8fbf;
   .foot { white-space: normal; }
 }
 @media (max-height: 340px) { .row { padding: 4px 8px; margin-bottom: 1px; } }
+
+/* update note */
+#updbar { position: fixed; left: 50%; top: 8px; z-index: 50; margin-left: -150px; width: 300px; padding: 8px 12px; border-radius: 10px; background: #2a0612; border: 1px solid #ff4d6d; color: #ffc2dc; font-size: 13px; text-align: center; box-shadow: 0 0 14px rgba(255,46,77,.45); opacity: 0; pointer-events: none; -webkit-transition: opacity .3s; transition: opacity .3s; }
+#updbar.show { opacity: 1; pointer-events: auto; }

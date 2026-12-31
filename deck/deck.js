@@ -169,14 +169,94 @@
       '<div class="bar"><span class="logo">SAM//OS · ตั้งค่า</span><span class="dim">Esc กลับ</span></div>' +
       '<div class="row' + ' sel" id="t1"><span class="n">1</span><span class="nm">เปิดไอคอนแล้วเข้า SAM//OS ก่อน: <b>' + (off ? 'ปิด' : 'เปิด') + '</b></span></div>' +
       '<div class="row" id="t2"><span class="n">2</span><span class="nm">ดูหน้าบูตอีกรอบ</span></div>' +
+      '<div class="row" id="t3"><span class="n">3</span><span class="nm">อัปเดตทุกแอปตอนนี้ (ต้องต่อเน็ต)</span></div>' +
+      '<div class="dim" id="t3s" style="font-size:12px;margin:0 0 4px 34px">อัปเดตล่าสุด ' + when(lastUpd()) + ' · ต่อเน็ตเมื่อไหร่จะอัปเดตเองวันละครั้ง</div>' +
       '<div class="dim" style="margin-top:10px;font-size:12px">ถ้าปิดข้อ 1 ไอคอนจะเปิดที่ Treasure Hunting เหมือนเดิม แล้วยังกด ` หรือ Esc 2 ที ในแอปไหนก็ได้เพื่อกลับมาที่นี่</div>' +
       '</div>';
     document.getElementById('t1').onclick = toggleBoot;
     document.getElementById('t2').onclick = boot;
+    document.getElementById('t3').onclick = updNow;
   }
   function toggleBoot() {
     try { if (bootOff()) localStorage.removeItem('sam-off'); else localStorage.setItem('sam-off', '1'); } catch (e) {}
     settings();
+  }
+
+
+  /* ---------- updates: while online, refresh every saved copy of every app (SAM//OS, NITI, SIP//DAY ...)
+     once a day by itself, or now from settings (3). Works for apps that live on this same site. ---------- */
+  var UPD_KEY = 'sam-upd', UPD_EVERY = 20 * 3600000, updBusy = false;
+  function timedFetch(url, ms) {
+    return new Promise(function (ok, no) {
+      var t = setTimeout(function () { no(new Error('slow')); }, ms);
+      fetch(url, { cache: 'no-store' }).then(function (r) { clearTimeout(t); if (r && r.ok) ok(r); else no(new Error('bad')); }, function (e) { clearTimeout(t); no(e); });
+    });
+  }
+  function freshUrl(u) { return u + (u.indexOf('?') < 0 ? '?' : '&') + 'fresh=' + Date.now(); }
+  function lastUpd() { try { return +localStorage.getItem(UPD_KEY) || 0; } catch (e) { return 0; } }
+  function refreshAll(cb) {
+    if (updBusy) return; updBusy = true;
+    var changed = false, n = 0, fail = 0;
+    function done(err) { updBusy = false; if (cb) cb(err, changed, n, fail); }
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { try { r.update(); } catch (e) {} }); }, function () {});
+      }
+    } catch (e) {}
+    if (!window.caches) { done(new Error('nocache')); return; }
+    caches.keys().then(function (names) {
+      return Promise.all(names.map(function (name) {
+        return caches.open(name).then(function (c) {
+          return c.keys().then(function (reqs) {
+            return Promise.all(reqs.map(function (req) {
+              var path = req.url.split('?')[0], isDeck = /\/deck\/(deck\.js|index\.html|style\.css)?$/.test(path);
+              return timedFetch(freshUrl(req.url), 20000).then(function (res) {
+                return (isDeck ? c.match(req).then(function (o) { return o ? o.text() : ''; }) : Promise.resolve(null)).then(function (oldTxt) {
+                  return res.clone().text().then(function (newTxt) {
+                    if (isDeck && oldTxt !== null && oldTxt !== newTxt) changed = true;
+                    n++;
+                    return c.put(req, res);
+                  });
+                });
+              }, function () { fail++; });
+            }));
+          });
+        });
+      }));
+    }).then(function () {
+      if (n > 0) { try { localStorage.setItem(UPD_KEY, String(Date.now())); } catch (e) {} }
+      done(n > 0 ? null : new Error('none'));
+    }, function (e) { done(e); });
+  }
+  function updBar(txt, tap) {
+    var b = document.getElementById('updbar');
+    if (!b) { b = document.createElement('div'); b.id = 'updbar'; document.body.appendChild(b); }
+    b.textContent = txt; b.className = 'show';
+    b.onclick = tap || function () { b.className = ''; };
+    if (!tap) setTimeout(function () { b.className = ''; }, 4000);
+  }
+  function autoUpd() {
+    if (navigator.onLine === false || updBusy || Date.now() - lastUpd() < UPD_EVERY) return;
+    refreshAll(function (err, changed) {
+      if (!err && changed) updBar('SAM//OS มีของใหม่ แตะเพื่อเปิดใหม่', function () { location.reload(); });
+    });
+  }
+  function when(t) {
+    if (!t) return 'ยังไม่เคย';
+    var d = new Date(t);
+    return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function updNow() {
+    var el = document.getElementById('t3s'); if (!el) return;
+    if (navigator.onLine === false) { el.textContent = 'ยังไม่ได้ต่อเน็ต เปิด Wi-Fi ก่อนแล้วกดใหม่นะ'; return; }
+    if (updBusy) return;
+    el.textContent = 'กำลังอัปเดตทุกแอป รอแป๊บนะ...';
+    refreshAll(function (err, changed, n, fail) {
+      var e2 = document.getElementById('t3s');
+      if (err) { if (e2) e2.textContent = 'อัปเดตไม่สำเร็จ เน็ตอาจช้าไป ลองใหม่อีกทีนะ'; return; }
+      if (e2) e2.textContent = 'อัปเดตแล้ว ' + n + ' ไฟล์' + (fail ? ' (ข้าม ' + fail + ')' : '') + (changed ? ' · กำลังเปิดใหม่' : '');
+      if (changed) setTimeout(function () { location.reload(); }, 1200);
+    });
   }
 
   /* ---------- keys ---------- */
@@ -204,6 +284,7 @@
     if (mode === 'set') {
       if (k === '1' || k === 'enter') toggleBoot();
       else if (k === '2') boot();
+      else if (k === '3') updNow();
       else if (k === 'esc' || k === '0') menu();
       return;
     }
@@ -226,5 +307,8 @@
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); });
   }
-  window.SAM = { APPS: APPS, keyOf: keyOf, menu: menu, boot: boot, settings: settings, sel: function () { return sel; } };
+  /* daily refresh: a few seconds after opening, and whenever the connection comes back */
+  setTimeout(autoUpd, 3000);
+  window.addEventListener('online', function () { setTimeout(autoUpd, 2000); });
+  window.SAM = { APPS: APPS, keyOf: keyOf, menu: menu, boot: boot, settings: settings, refreshAll: refreshAll, autoUpd: autoUpd, sel: function () { return sel; } };
 })();

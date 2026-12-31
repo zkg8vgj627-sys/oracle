@@ -1,6 +1,6 @@
 // SAM//OS offline cache. Bump VERSION whenever any file changes.
 // network first: on Wi-Fi it always gets the newest files; offline it falls back to the saved copy.
-var VERSION = 'deck-v8';
+var VERSION = 'deck-v9';
 /* Only ever delete our OWN old caches: castle, oracle, niti, pi, geolore and money live on the same site. */
 var FILES = ['./', 'index.html', 'style.css', 'wallet.js', 'deck.js'];
 self.addEventListener('install', function (e) {
@@ -25,6 +25,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request, url = req.url;
   if (req.method !== 'GET' || url.indexOf(self.registration.scope) !== 0) return;
   if (/sw\.js/.test(url)) return;
+  if (/[?&]fresh=/.test(url)) return;   /* SAM//OS update check: always straight to the network */
   var key = req.mode === 'navigate' ? 'index.html' : req;
   e.respondWith(fromNet(req).then(function (res) {
     var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(key, copy); });
