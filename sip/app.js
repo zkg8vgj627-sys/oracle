@@ -6,13 +6,39 @@
    iOS 12 safe: ES5 only */
 (function () {
   'use strict';
-  var KEY = 'sipday-v1', A = document.getElementById('app');
-  /* days: วันในสัปดาห์ที่ช่องนี้ขึ้น (0 = อาทิตย์) ไม่มี = ทุกวัน */
-  var MEDS = [{ id: 'am', t: 'ยาเช้า' }, { id: 'pm', t: 'ยาเย็น' }, { id: 'b12', t: 'วิตามิน B12' },
-    { id: 'vitd', t: 'วิตามินดี', days: [1, 4], note: 'ทุกจันทร์กับพฤหัส' },
-    { id: 'basil', t: 'น้ำแช่เม็ดแมงลัก' }];
+  var KEY = 'sipday-v1', A = document.getElementById('app'), DAYMS = 86400000;
+  /* days: วันในสัปดาห์ที่ช่องนี้ขึ้น (0 = อาทิตย์) ไม่มี = ทุกวัน · when: เควสเช้า (am) หรือเย็น (pm) ใน SAM//OS
+     cond: ขึ้นเฉพาะวันที่เงื่อนไขจริง (แคลเซียมตามช่วงที่ตั้งไว้, โปรตีนเมื่อเปิดในตั้งค่า) */
+  var COFFEE = '<svg class="ico" viewBox="0 0 40 48" width="30" height="36"><path d="M27 2 L23 16" stroke="#ff96be" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M7 14 H33 L30 44 Q20 47 10 44 Z" fill="#3a1220" stroke="#ff96be" stroke-width="2"/>' +
+    '<path d="M8.6 24 H31.4 L30 44 Q20 47 10 44 Z" fill="#c9a27e"/><path d="M8.6 24 Q14 21 20 24 T31.4 24" fill="#f3e3cf"/>' +
+    '<rect x="12" y="27" width="6" height="6" rx="1.5" fill="#fff" opacity=".55"/><rect x="21" y="30" width="6" height="6" rx="1.5" fill="#fff" opacity=".45"/>' +
+    '<circle cx="16" cy="38" r="1.3" fill="#3a1220"/><circle cx="24" cy="38" r="1.3" fill="#3a1220"/><path d="M18 40.5 Q20 42.5 22 40.5" stroke="#3a1220" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+    '<ellipse cx="13" cy="40" rx="2" ry="1.2" fill="#ff96be" opacity=".7"/><ellipse cx="27" cy="40" rx="2" ry="1.2" fill="#ff96be" opacity=".7"/></svg>';
+  var MEDS = [
+    { id: 'am', t: 'ยาเช้า', when: 'am' },
+    { id: 'b12', t: 'วิตามิน B12', when: 'am' },
+    { id: 'vitd', t: 'วิตามินดี', days: [1, 4], note: 'ทุกจันทร์กับพฤหัส', when: 'am' },
+    { id: 'coffee', t: 'กาแฟเย็นนมถั่วเหลือง', note: 'นิดเดียวพอ', icon: COFFEE, when: 'am' },
+    { id: 'basil', t: 'น้ำแช่เม็ดแมงลัก', when: 'am' },
+    { id: 'calc', t: 'แคลเซียม', note: 'ช่วงที่หมอให้กิน', when: 'am', cond: function (key) { return calcOn(key); } },
+    { id: 'protein', t: 'โปรตีน', when: 'am', cond: function () { return !!S.on.protein; } },
+    { id: 'pm', t: 'ยาเย็น', when: 'pm' }];
   function dayOf(key) { var p = String(key).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
-  function todayMeds() { var w = dayOf(S.day); return MEDS.filter(function (m) { return !m.days || m.days.indexOf(w) > -1; }); }
+  function dnum(key) { var p = String(key).split('-'); return Math.round(new Date(+p[0], +p[1] - 1, +p[2], 12).getTime() / DAYMS); }
+  function keyOfNum(n) { var d = new Date(n * DAYMS); return dk(new Date(d.getFullYear(), d.getMonth(), d.getDate())); }
+  /* แคลเซียม: ขึ้นตั้งแต่ "ก่อน" วันก่อนวันเริ่มรอบถัดไป จนถึงวันก่อนเริ่มรอบ */
+  function calcNext(key) {
+    var c = S.calc; if (!c || !c.last) return null;
+    var day = dnum(key), st = dnum(c.last), len = c.len || 28, diff = day - st;
+    return diff < 0 ? st : st + len * (Math.floor(diff / len) + 1);
+  }
+  function calcOn(key) {
+    var ns = calcNext(key); if (ns === null) return false;
+    var left = ns - dnum(key), b = S.calc.before || 7;
+    return left >= 1 && left <= b;
+  }
+  function todayMeds() { var w = dayOf(S.day); return MEDS.filter(function (m) { return (!m.days || m.days.indexOf(w) > -1) && (!m.cond || m.cond(S.day)); }); }
   var EXTRAS = [
     { id: 'read', t: 'อ่านหนังสือไม่กี่หน้า', multi: true },
     { id: 'move', t: 'ขยับตัว 10 นาที' },
@@ -35,6 +61,20 @@
         'พักจอ 2 ชั่วโมงติด', 'ฝึกท่องพายต่อให้ยาวกว่าเดิม', 'เขียนสคริปต์คลิปให้จบหนึ่งตัว', 'เดินเล่นนอกบ้าน 20 นาทีโดยไม่ดูมือถือ'],
     l: ['ถ่ายคลิป TikTok ให้จบหนึ่งคลิปภายในวันนี้', 'ส่งใบสมัครงานหนึ่งที่', 'ทำการ์ดนิติใหม่ครบทั้งกล่องวันนี้แล้วดูคลิปติวต่ออีกหนึ่งตอน']
   };
+  /* สกรีนไทม์: เรื่องดี ๆ ได้เหรียญ (วันละครั้งต่อข้อ) · เผลอ = หักเหรียญจากกระเป๋าอาเธอร์ (OW.lose มีเพดานวันละ 40 เหลือขั้นต่ำ 5)
+     หักไม่ใช่เพื่อลงโทษ แค่จดไว้ให้เอสในอนาคตตัดสินใจง่ายขึ้น ความเบื่อกับการลืมงาน ไม่ใช่การพักผ่อน */
+  var WINS = [
+    { id: 'post', t: 'โพสต์แล้วปล่อยเลย ไม่กลับไปดูคอมเมนต์', p: 3 },
+    { id: 'tkoff', t: 'มือถือ TikTok ปิดเครื่องเก็บไว้ทั้งวัน', p: 4 },
+    { id: 'aware', t: 'เบื่อแล้วรู้ตัว ลุกไปทำอย่างอื่น', p: 2 },
+    { id: 'other', t: 'อื่นๆ', p: 2, other: true }];
+  var SLIPS = [
+    { id: 'tk', t: 'เผลอหยิบมือถือ TikTok มาไถ', n: 15 },
+    { id: 'yt', t: 'ดูยูทูปฆ่าเวลาตอนเบื่อ ทั้งที่ไม่ได้แฮปปี้', n: 8 },
+    { id: 'other', t: 'อื่นๆ', n: 5, other: true }];
+  var SLIP_LINES = ['จดไว้แล้ว ไม่ได้ว่าเอสนะ แค่ให้เอสในอนาคตเลือกง่ายขึ้น', 'เบื่อได้ ลืมงานได้ กลับมาทำต่อได้เสมอ',
+    'วางมือถือ แล้วไปทำสิ่งที่ค้างไว้สักอย่างนะ', 'ครั้งหน้าเอสจะเลือกง่ายขึ้นอีกนิด'];
+  var armed = null, armT = null, stMsg = '', draft = { w: '', s: '' };
   var READ_PAID = 5;            /* อ่านได้กี่รอบก็ได้ แต่ได้คะแนนแค่ 5 รอบแรกของวัน */
   var PTS = { glass: 1, med: 2, extra: 1, read: 1, bonusWater: 3, bonusAll: 3 };
   var DAYS_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
@@ -42,16 +82,26 @@
   var S, sheet = false;
 
   function dk(d) { d = d || new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function blankDay() { return { day: dk(), glasses: 0, meds: {}, ex: {}, read: 0, paid: {}, gacha: null }; }
+  function blankDay() { return { day: dk(), glasses: 0, meds: {}, ex: {}, read: 0, paid: {}, gacha: null, st: { wins: {}, other: '', slips: [] } }; }
   function blank() { var s = blankDay(); s.v = 1; s.goal = 8; s.on = { read: true }; s.clear = false; s.hist = {}; return s; }
   function load() {
     var s; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
     if (!s || typeof s !== 'object') s = blank();
     if (!s.on) s.on = { read: true }; if (!s.hist) s.hist = {}; if (!s.meds) s.meds = {}; if (!s.ex) s.ex = {}; if (!s.paid) s.paid = {};
     if (!s.goal) s.goal = 8;
+    if (!s.calc) s.calc = { last: '', len: 28, before: 7 };
+    if (!s.st) s.st = { wins: {}, other: '', slips: [] };
     return s;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function save() {
+    /* a small summary for SAM//OS quests: which items belong to this morning and evening */
+    try {
+      var tm = todayMeds();
+      S.q = { day: S.day, am: tm.filter(function (m) { return m.when === 'am'; }).map(function (m) { return { id: m.id, t: m.t }; }),
+        pm: tm.filter(function (m) { return m.when === 'pm'; }).map(function (m) { return { id: m.id, t: m.t }; }) };
+    } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
 
   /* ---------- day rollover: keep yesterday's score for the 7-day dots, then start fresh ---------- */
   function roll() {
@@ -59,7 +109,7 @@
     S.hist[S.day] = { s: score(), m: maxScore() };
     var keys = Object.keys(S.hist).sort(function (a, b) { return Date.parse(b.replace(/-/g, '/')) - Date.parse(a.replace(/-/g, '/')); });
     keys.slice(30).forEach(function (k) { delete S.hist[k]; });
-    var d = blankDay(); S.day = d.day; S.glasses = 0; S.meds = {}; S.ex = {}; S.read = 0; S.paid = {}; S.gacha = null;
+    var d = blankDay(); S.day = d.day; S.glasses = 0; S.meds = {}; S.ex = {}; S.read = 0; S.paid = {}; S.gacha = null; S.st = { wins: {}, other: '', slips: [] };
     save(); return true;
   }
 
@@ -156,6 +206,55 @@
   }
   function gachaUndo() { roll(); if (S.gacha) { S.gacha.done = null; save(); } render(); }
 
+  function winTick(id, el) {
+    roll(); var w = WINS.filter(function (x) { return x.id === id; })[0]; if (!w) return;
+    if (w.other) {
+      var inp = document.getElementById('stw-other'), txt = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
+      if (!S.st.wins.other && !txt) { stMsg = 'พิมพ์ก่อนว่าเรื่องดี ๆ วันนี้คืออะไร'; render(); return; }
+      if (txt) S.st.other = txt.slice(0, 80);
+    }
+    S.st.wins[id] = !S.st.wins[id]; if (w.other) draft.w = ''; save();
+    if (S.st.wins[id]) pay('st-' + id, w.p, 'สกรีนไทม์: ' + (w.other ? S.st.other : w.t), el);
+    stMsg = ''; render();
+  }
+  function slip(id, el) {
+    roll(); var x = SLIPS.filter(function (y) { return y.id === id; })[0]; if (!x) return;
+    var txt = x.t;
+    if (x.other) {
+      var inp = document.getElementById('sts-other'); txt = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
+      if (!txt) { stMsg = 'พิมพ์ก่อนว่าเผลอทำอะไร'; render(); return; }
+      txt = txt.slice(0, 80);
+    }
+    if (armed !== id) { armed = id; clearTimeout(armT); armT = setTimeout(function () { armed = null; render(); }, 3500); render(); return; }
+    armed = null; clearTimeout(armT);
+    var took = 0; try { if (window.OW && OW.lose) took = OW.lose('slip', x.n, 'เผลอ: ' + txt); } catch (e) {}
+    S.st.slips.push({ id: id, t: txt, n: took, at: Date.now() }); if (x.other) draft.s = ''; save();
+    if (took) floatAt(el, '-' + took);
+    stMsg = SLIP_LINES[S.st.slips.length % SLIP_LINES.length] + (took < x.n ? ' (วันนี้หักครบเพดานแล้ว อาเธอร์ยังมีกิน)' : '');
+    render();
+  }
+  function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function stHtml() {
+    var h = '<div class="pane st"><div class="ph"><b>สกรีนไทม์</b><span class="dim">เบื่อ ≠ พักผ่อน</span></div><div class="sub">เรื่องดี ๆ วันนี้</div>';
+    WINS.forEach(function (w) {
+      var on = !!S.st.wins[w.id];
+      if (w.other) {
+        h += '<div class="row' + (on ? ' on' : '') + '"><div class="box" data-a="win" data-id="other">' + (on ? '✓' : '') + '</div><div class="t">' +
+          (on ? esc(S.st.other) : '<input id="stw-other" class="tin" data-draft="w" placeholder="อื่นๆ พิมพ์เอง" value="' + esc(draft.w) + '">') + '</div><button class="mini" data-a="win" data-id="other">' + (on ? 'เอาออก' : 'จด') + '</button><div class="pts mono">+' + w.p + '</div></div>';
+      } else h += row('', on, w.t, w.p, 'data-a="win" data-id="' + w.id + '"');
+    });
+    var left = 0; try { left = window.OW && OW.loseLeft ? OW.loseLeft() : 0; } catch (e) {}
+    h += '<div class="sub">เผลอ (หักเหรียญอาเธอร์ วันนี้หักได้อีกไม่เกิน ' + left + ')</div>';
+    SLIPS.forEach(function (x) {
+      var arm = armed === x.id;
+      h += '<div class="slip' + (arm ? ' arm' : '') + '">' + (x.other ? '<input id="sts-other" class="tin" data-draft="s" placeholder="อื่นๆ พิมพ์เอง" value="' + esc(draft.s) + '">' : '<span class="t">' + esc(x.t) + '</span>') +
+        '<button class="mini' + (arm ? ' pri' : '') + '" data-a="slip" data-id="' + x.id + '">' + (arm ? 'แตะอีกครั้งเพื่อจด' : '−' + x.n) + '</button></div>';
+    });
+    if (stMsg) h += '<div class="stmsg">' + esc(stMsg) + '</div>';
+    if (S.st.slips.length) h += '<div class="dim" style="margin-top:6px">วันนี้: ' + S.st.slips.map(function (x) { return hhmm(x.at) + ' ' + esc(x.t) + (x.n ? ' −' + x.n : ''); }).join(' · ') + '</div>';
+    return h + '</div>';
+  }
+
   function floatAt(el, txt) {
     if (!el || !el.getBoundingClientRect) return;
     var r = el.getBoundingClientRect(), f = document.createElement('div');
@@ -180,13 +279,13 @@
       (left ? '' : '<div class="done-msg">หมดแก้วแล้ว เก่งมาก</div>') + '</div>';
   }
 
-  function row(cls, on, txt, pts, attr, note) {
-    return '<div class="row ' + cls + (on ? ' on' : '') + '" ' + attr + '><div class="box">' + (on ? '✓' : '') + '</div><div class="t">' + esc(txt) + (note ? '<div class="dim">' + esc(note) + '</div>' : '') + '</div><div class="pts mono">+' + pts + '</div></div>';
+  function row(cls, on, txt, pts, attr, note, icon) {
+    return '<div class="row ' + cls + (on ? ' on' : '') + '" ' + attr + '><div class="box">' + (on ? '✓' : '') + '</div>' + (icon || '') + '<div class="t">' + esc(txt) + (note ? '<div class="dim">' + esc(note) + '</div>' : '') + '</div><div class="pts mono">+' + pts + '</div></div>';
   }
 
   function render(gulp) {
     var d = new Date(), sc = score(), mx = maxScore(), c = coins();
-    var h = '<div class="top"><span class="brand mono">SIP//DAY</span><span class="date">วัน' + ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_TH[d.getMonth()] + '</span>' +
+    var h = '<div class="top"><a class="home mono" href="../deck/">⟵ SAM</a><span class="brand mono">SIP//DAY</span><span class="date">วัน' + ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_TH[d.getMonth()] + '</span>' +
       (c === null ? '' : '<span class="coins mono">🪙 ' + c + '</span>') + '<button class="gear" data-a="set">⚙︎</button></div><div class="cols">';
 
     /* glass pane */
@@ -196,7 +295,7 @@
 
     /* checklist pane */
     h += '<div class="pane"><div class="ph"><b>ของประจำวัน</b></div>';
-    todayMeds().forEach(function (m) { h += row('', S.meds[m.id], m.t, PTS.med, 'data-a="med" data-id="' + m.id + '"', m.note); });
+    todayMeds().forEach(function (m) { h += row('', S.meds[m.id], m.t, PTS.med, 'data-a="med" data-id="' + m.id + '"', m.note, m.icon); });
     var ex = onExtras();
     if (ex.length) h += '<div class="sub">ส่วนเสริม</div>';
     ex.forEach(function (x) {
@@ -226,7 +325,7 @@
       '<span class="' + (S.glasses >= S.goal ? 'ok' : '') + '">' + (S.glasses >= S.goal ? '✓ ' : '') + 'ดื่มน้ำครบ ' + S.goal + ' แก้ว +' + PTS.bonusWater + '</span><br>' +
       '<span class="' + (allTicked() ? 'ok' : '') + '">' + (allTicked() ? '✓ ' : '') + 'ติ๊กครบทุกช่อง +' + PTS.bonusAll + '</span></div></div>';
 
-    h += '</div>';
+    h += stHtml() + '</div>';
     if (sheet) h += settingsHtml();
     A.innerHTML = h;
     if (gulp) { var g = document.getElementById('glass'); if (g) { g.className += ' gulp'; } }
@@ -248,7 +347,18 @@
       '<div>จำนวนแก้วต่อวัน</div><div class="step"><button data-a="goal" data-d="-1">−</button><b class="mono">' + S.goal + '</b><button data-a="goal" data-d="1">+</button></div>' +
       '<div>ในแก้ว</div><div class="step"><button data-a="clear" data-v="0"' + (S.clear ? '' : ' class="pri"') + '>สีแดงทับทิม</button>&nbsp;&nbsp;<button data-a="clear" data-v="1"' + (S.clear ? ' class="pri"' : '') + '>น้ำใส</button></div>' +
       '<div style="margin-bottom:6px">ส่วนเสริมที่เปิดไว้</div>';
+    h += row('', !!S.on.protein, 'โปรตีน (เปิดเมื่อของมาส่ง)', PTS.med, 'data-a="on" data-id="protein"');
     EXTRAS.forEach(function (x) { h += row('', !!S.on[x.id], x.t, x.multi ? '1 ต่อรอบ' : PTS.extra, 'data-a="on" data-id="' + x.id + '"'); });
+    var c = S.calc, ns = calcNext(S.day), when = '';
+    if (ns !== null) {
+      var a0 = new Date((ns - (c.before || 7)) * DAYMS), a1 = new Date((ns - 1) * DAYMS);
+      when = calcOn(S.day) ? 'อยู่ในช่วงกินแล้ว ถึง ' + a1.getDate() + ' ' + MONTHS_TH[a1.getMonth()] : 'ช่วงถัดไป ' + a0.getDate() + ' ' + MONTHS_TH[a0.getMonth()] + ' ถึง ' + a1.getDate() + ' ' + MONTHS_TH[a1.getMonth()];
+    }
+    h += '<div style="margin:12px 0 4px">แคลเซียม (ช่วงที่หมอให้กิน)</div>' +
+      '<div class="step">วันเริ่มรอบล่าสุด&nbsp;<input type="date" class="tin date" data-a="calcdate" value="' + esc(c.last || '') + '">&nbsp;<button data-a="calctoday">วันนี้</button></div>' +
+      '<div class="step">รอบยาว&nbsp;<button data-a="calclen" data-d="-1">−</button><b class="mono">' + (c.len || 28) + '</b><button data-a="calclen" data-d="1">+</button>&nbsp;วัน</div>' +
+      '<div class="step">กินก่อนเริ่มรอบ&nbsp;<button data-a="calcbefore" data-d="-1">−</button><b class="mono">' + (c.before || 7) + '</b><button data-a="calcbefore" data-d="1">+</button>&nbsp;วัน</div>' +
+      '<div class="dim">' + (c.last ? esc(when) : 'ใส่วันเริ่มรอบล่าสุดก่อน ช่องแคลเซียมจะขึ้นเองตามช่วง') + '</div>';
     h += '<div class="grow" style="margin-top:10px"><button class="pri" data-a="close">เสร็จแล้ว</button></div></div></div>';
     return h;
   }
@@ -283,6 +393,35 @@
     else if (a === 'goal') { S.goal = Math.max(1, Math.min(16, S.goal + (+el.getAttribute('data-d')))); if (S.glasses > S.goal) S.glasses = S.goal; save(); render(); }
     else if (a === 'clear') { S.clear = el.getAttribute('data-v') === '1'; save(); render(); }
     else if (a === 'on') { S.on[id] = !S.on[id]; save(); render(); }
+    else if (a === 'win') winTick(id, el);
+    else if (a === 'slip') slip(id, el);
+    else if (a === 'calctoday') { S.calc.last = toIso(new Date()); save(); render(); }
+    else if (a === 'calclen') { S.calc.len = Math.max(20, Math.min(45, (S.calc.len || 28) + (+el.getAttribute('data-d')))); save(); render(); }
+    else if (a === 'calcbefore') { S.calc.before = Math.max(1, Math.min(14, (S.calc.before || 7) + (+el.getAttribute('data-d')))); save(); render(); }
+  });
+
+  function toIso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  A.addEventListener('input', function (e) {
+    var t = e.target, k = t && t.getAttribute && t.getAttribute('data-draft');
+    if (k) draft[k] = t.value;
+  });
+  A.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.getAttribute && t.getAttribute('data-a') === 'calcdate') {
+      var v = String(t.value || ''); if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { S.calc.last = v; save(); render(); }
+    }
+  });
+  /* back to SAM//OS: ` or Esc twice (same as the other apps) */
+  var escT = 0;
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    var k = e.key || '';
+    if (k === '`') { location.href = '../deck/'; return; }
+    if (k === 'Escape' || k === 'UIKeyInputEscape' || e.keyCode === 27) {
+      if (sheet) { sheet = false; render(); return; }
+      if (Date.now() - escT < 900) location.href = '../deck/'; else escT = Date.now();
+    }
   });
 
   /* a new day while the app sits open: check when it comes back to the front, and once a minute */
@@ -292,6 +431,6 @@
   setInterval(wake, 60000);
 
   S = load(); roll(); render();
-  window.SIP = { state: function () { return S; }, score: score, maxScore: maxScore, drink: drink, readMore: readMore, toggleMed: toggleMed, roll: roll, render: render, drawGacha: drawGacha, gachaDone: gachaDone, GACHA: GACHA, todayMeds: todayMeds };
+  window.SIP = { state: function () { return S; }, score: score, maxScore: maxScore, drink: drink, readMore: readMore, toggleMed: toggleMed, roll: roll, render: render, drawGacha: drawGacha, gachaDone: gachaDone, GACHA: GACHA, todayMeds: todayMeds, calcOn: calcOn, winTick: winTick, slip: slip };
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
 })();
