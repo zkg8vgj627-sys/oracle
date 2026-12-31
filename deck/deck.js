@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var S = document.getElementById('screen');
-  var APPS = [
+  var ALL_APPS = [
     { id: 'niti', tag: 'LAW', g: '\u00a7', name: 'NITI//LAW', th: 'ทวนกฎหมาย', url: '../niti/' },
     { id: 'geolore', tag: 'GEO', g: '\u25ce', name: 'GEO//LORE', th: 'แผนที่โลก', url: '../geolore/' },
     { id: 'news', tag: 'NEWS', g: '\u00bb', name: 'NEWS//ROOM', th: 'ข่าวไทยและรอบโลก', url: '../news/' },
@@ -17,12 +17,16 @@
     { id: 'quiz', tag: 'QUIZ', g: '?', name: 'QUIZ//ALL', th: 'ทวนความรู้ชุดละ 20 ข้อ', url: '../quiz/' },
     { id: 'vent', tag: 'VENT', g: '\u2709\ufe0e', name: 'VENT//BOX', th: 'ฝากจดหมายกับน้องค้างคาว', url: '../vent/' }
   ];
+  /* พักไว้ก่อน (เอสขอ 31 ธ.ค.: เยอะเกิน โฟกัสไม่ทัน) ซ่อนแค่ปุ่ม ข้อมูลกับไฟล์ยังอยู่ครบ เอาออกจากลิสต์นี้เมื่อพร้อมกลับมาใช้ */
+  var HIDDEN = { niti: 1, news: 1, quiz: 1 };
+  var APPS = ALL_APPS.filter(function (a) { return !HIDDEN[a.id]; });
   var KEYS = { niti: 'niti-v1', geolore: 'geolore.v1', oracle: 'ddoracle.v1', pi: 'piapp.v1' };
   /* number row on a Thai (Kedmanee) layout, so 1-9 still work when the keyboard is set to Thai */
   var THAI = { '\u0e45': '1', '/': '2', '-': '3', '\u0e20': '4', '\u0e16': '5', '\u0e38': '6', '\u0e36': '7', '\u0e04': '8', '\u0e15': '9', '\u0e08': '0' };
   var sel = 0, mode = 'boot', timers = [], clockT = null;
   try { localStorage.setItem('sam-ready', '1'); } catch (e) {}
   try { sel = +(sessionStorage.getItem('sam-sel') || 0) || 0; } catch (e) {}
+  if (sel >= APPS.length || sel < 0) sel = 0;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function ls(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -85,7 +89,6 @@
       ['dim', 'v1.0 · ' + d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes())],
       ['', ' '],
       ['ok', '[ OK ] ' + dots('ปลุกน้องแซม ', 26) + ' ตื่นแล้ว'],
-      ['ok', '[ OK ] ' + dots('NITI//LAW ', 26) + ' ' + ni.txt],
       ['ok', '[ OK ] ' + dots('GEO//LORE ', 26) + ' ' + gi.txt],
       ['ok', '[ OK ] ' + dots('ORACLE · π ', 26) + ' พร้อม'],
       ['ok', '[ OK ] ' + dots('กระเป๋าเหรียญ ', 26) + ' ' + (w ? w.coins + ' เหรียญ' : '-')],
@@ -156,7 +159,7 @@
     if (q.day) {
       var tot = 1 + (q.miss || 0), done = 0;
       for (var k in q.n) if (k.indexOf('niti') === 0 && q.n[k] === 'done') done++;
-      q.miss = Math.min(2, Math.max(0, tot - done));
+      q.miss = HIDDEN.niti ? 0 : Math.min(2, Math.max(0, tot - done));
     }
     q.day = d; q.n = {}; q.hi = null; return q;
   }
@@ -164,7 +167,7 @@
   function quests() {
     var q = qroll(qload()), h = hr(), out = [], am = items('am'), amDone = allOk(am);
     if (h >= 7) out.push({ id: 'am', t: 'เควสเช้า', sub: am, done: amDone, app: 'sip', hint: 'เปิด SIP//DAY แล้วติ๊กให้ครบ' });
-    if (amDone || h >= 12) {
+    if (!HIDDEN.niti && (amDone || h >= 12)) {
       var nd = nitiDone(), tot = 1 + (q.miss || 0);
       for (var i = 0; i < tot; i++) out.push({ id: i ? 'niti' + (i + 1) : 'niti', t: 'NITI ทำ 1 ข้อพอ' + (i ? ' (ค้างจากเมื่อวาน)' : ''), done: nd > i, manual: true, app: 'niti', hint: 'ข้อเดียวก็นับ ไม่ต้องรีบ' });
     }
@@ -431,8 +434,18 @@
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); });
   }
+  /* set up every app's own offline copy while online, so a new app (VENT, QUIZ ...) opens offline
+     even before she has tapped it once with Wi-Fi on */
+  function regAll() {
+    if (navigator.onLine === false || !('serviceWorker' in navigator)) return;
+    APPS.forEach(function (a) {
+      if (a.url === '../') return;
+      try { navigator.serviceWorker.register(a.url + 'sw.js', { scope: a.url }).catch(function () {}); } catch (e) {}
+    });
+  }
   /* daily refresh: a few seconds after opening, and whenever the connection comes back */
   setTimeout(autoUpd, 3000);
-  window.addEventListener('online', function () { setTimeout(autoUpd, 2000); });
-  window.SAM = { quests: quests, qack: qack, qdone: qdone, qview: qview, APPS: APPS, keyOf: keyOf, menu: menu, boot: boot, settings: settings, refreshAll: refreshAll, autoUpd: autoUpd, sel: function () { return sel; } };
+  setTimeout(regAll, 5000);
+  window.addEventListener('online', function () { setTimeout(autoUpd, 2000); setTimeout(regAll, 4000); });
+  window.SAM = { regAll: regAll, quests: quests, qack: qack, qdone: qdone, qview: qview, APPS: APPS, keyOf: keyOf, menu: menu, boot: boot, settings: settings, refreshAll: refreshAll, autoUpd: autoUpd, sel: function () { return sel; } };
 })();
