@@ -4,6 +4,7 @@
      OW.earn('pi', 5, 'ท่อง π ได้ 50 หลัก')   // ได้เหรียญ (คูณน้ำหนักของแอปให้เอง ติดเพดานรายวัน)
      OW.state()                              // ดูเหรียญ streak และน้อง
    น้ำหนัก (เอสเลือก 23 ธ.ค.): NITI มากสุด · แอปเก็บเงิน อันดับสอง · GEO//LORE · เครื่องพยากรณ์ (Doomsday) · π น้อยสุด
+   V3 (31 ธ.ค.): เหรียญและของที่ซื้อหมดอายุทุกวันตอน 3 ทุ่ม (OW.cutInfo) · หักเหรียญตอนเผลอ OW.lose(app, n, why) มีเพดานวันละ 40 และเหลือขั้นต่ำ 5 เหรียญ
    iOS 12 safe: ES5 only */
 (function (root) {
   'use strict';
@@ -52,8 +53,27 @@
     if (!w || typeof w !== 'object' || !w.pet) w = blank();
     if (!w.days) w.days = {}; if (!w.inv) w.inv = {}; if (!w.decor) w.decor = []; if (!w.outfit) w.outfit = []; if (!w.log) w.log = []; if (!w.own) w.own = {};
     if (!w.pet.chat) w.pet.chat = [];
+    if (cut(w)) write(w);
     return w;
   }
+  /* daily cut at 21:00 (her choice, 31 Dec): coins and everything bought (food, drinks, decor, outfits) are gone,
+     Arthur stays in the castle, alone. Streak, total, chat and his HP stay. A save from before this rule starts counting from now. */
+  var CUT_H = 21;
+  function lastCut(t) {
+    var d = new Date(t), c = new Date(d.getFullYear(), d.getMonth(), d.getDate(), CUT_H, 0, 0, 0).getTime();
+    return c > t ? c - DAY : c;
+  }
+  function cut(w) {
+    var lc = lastCut(now());
+    if (!w.cut) { w.cut = lc; return true; }
+    if (lc <= w.cut) return false;
+    var had = w.coins + w.decor.length + w.outfit.length;
+    for (var k in w.inv) had += w.inv[k] || 0;
+    if (had > 0) { w.log.unshift({ t: lc, app: 'cut', n: -w.coins, why: '3 ทุ่ม เหรียญและของในปราสาทหายหมด' }); w.log = w.log.slice(0, LOG_MAX); }
+    w.coins = 0; w.inv = {}; w.decor = []; w.outfit = []; w.own = {}; w.cut = lc; w.cutLast = lc;
+    return true;
+  }
+  function cutInfo() { var n = now(), next = lastCut(n) + DAY; return { at: next, left: next - n, soon: next - n <= 3 * 3600000 }; }
   function write(w) { try { localStorage.setItem(KEY, JSON.stringify(w)); } catch (e) {} }
   /* hunger: HP drops one drop every 6 hours since the last tick; never below 0 (asleep, never dies) */
   function tick(w) {
@@ -98,6 +118,22 @@
     ks.slice(120).forEach(function (x) { delete w.days[x]; });
     write(w); if (add) notify(w); return add;
   }
+  /* coins taken back when she slips (TikTok phone, YouTube to kill time). Not a punishment: a note for future her.
+     Never more than LOSE_CAP a day, and never below KEEP coins, so one slip can't wipe the day and Arthur can still eat. */
+  var LOSE_CAP = 40, KEEP = 5;
+  function lose(app, amount, why) {
+    var w = tick(read()), k = dk(now());
+    if (!w.lost) w.lost = {};
+    var done = w.lost[k] || 0;
+    var take = Math.max(0, Math.min(Math.round(+amount || 0), LOSE_CAP - done, w.coins - KEEP));
+    if (take > 0) {
+      w.coins -= take; w.lost[k] = done + take;
+      w.log.unshift({ t: now(), app: app, n: -take, why: why || '' }); w.log = w.log.slice(0, LOG_MAX);
+    }
+    for (var x in w.lost) if (x !== k) delete w.lost[x];
+    write(w); return take;
+  }
+  function loseLeft() { var w = read(), k = dk(now()); return Math.max(0, LOSE_CAP - ((w.lost || {})[k] || 0)); }
   /* a small note at the bottom of any app when coins come in, so Arthur doesn't get forgotten.
      Pages that show Arthur themselves set window.OW_NO_TOAST = true. Several coins close together show as one note. */
   var toastT = null, toastEl = null;
@@ -179,7 +215,26 @@
     return { item: it, got: !!w.pet.wish.got };
   }
   function set(field, val) { var w = read(); w.pet[field] = val; write(w); }
-  root.OW = { V: 2, earn: earn, buy: buy, use: use, gift: gift, GIFT_MOODS: GIFT_MOODS, state: state, setName: setName, say: say, wish: wish, set: set, item: function (id) { return SHOP.filter(function (s) { return s.id === id; })[0]; }, SHOP: SHOP, RATE: RATE, CAP: CAP, KEY: KEY, HP_MAX: HP_MAX, dk: dk };
+  function cutNote() {
+    if (typeof document === 'undefined' || !/\/castle\//.test(location.pathname)) return;
+    var c = cutInfo(), el = document.getElementById('ow-cut');
+    if (!c.soon) { if (el) el.style.display = 'none'; return; }
+    if (!document.body) return;
+    if (!el) {
+      el = document.createElement('div'); el.id = 'ow-cut';
+      el.style.cssText = 'position:fixed;left:50%;top:6px;z-index:9998;width:300px;margin-left:-150px;padding:7px 10px;border-radius:10px;background:#2a0612;border:1px solid #ffc878;color:#ffe3b0;font:13px/1.4 -apple-system,Thonburi,sans-serif;text-align:center;box-shadow:0 0 12px rgba(255,200,120,.4)';
+      el.onclick = function () { el.style.display = 'none'; };
+      document.body.appendChild(el);
+    }
+    var h = Math.floor(c.left / 3600000), m = Math.floor((c.left % 3600000) / 60000);
+    el.textContent = '🕘 อีก ' + (h ? h + ' ชม. ' : '') + m + ' นาที (3 ทุ่ม) เหรียญกับของในปราสาทจะหายหมด ใช้ให้อาเธอร์ก่อนนะ';
+    el.style.display = 'block';
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('load', cutNote);
+    setInterval(cutNote, 60000);
+  }
+  root.OW = { V: 3, lose: lose, loseLeft: loseLeft, cutInfo: cutInfo, LOSE_CAP: LOSE_CAP, KEEP: KEEP, earn: earn, buy: buy, use: use, gift: gift, GIFT_MOODS: GIFT_MOODS, state: state, setName: setName, say: say, wish: wish, set: set, item: function (id) { return SHOP.filter(function (s) { return s.id === id; })[0]; }, SHOP: SHOP, RATE: RATE, CAP: CAP, KEY: KEY, HP_MAX: HP_MAX, dk: dk };
 })(this);
 
 /* SAM//OS: กลับเมนูหลักด้วยคีย์บอร์ด กดปุ่ม ` (ซ้ายของเลข 1, ถ้าแป้นเป็นไทยคือ _) หรือ Esc สองทีติดกัน
