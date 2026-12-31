@@ -74,3 +74,13 @@ body { font-family: Menlo, "Courier New", monospace, "Thonburi"; color: #ff8fbf;
 /* update note */
 #updbar { position: fixed; left: 50%; top: 8px; z-index: 50; margin-left: -150px; width: 300px; padding: 8px 12px; border-radius: 10px; background: #2a0612; border: 1px solid #ff4d6d; color: #ffc2dc; font-size: 13px; text-align: center; box-shadow: 0 0 14px rgba(255,46,77,.45); opacity: 0; pointer-events: none; -webkit-transition: opacity .3s; transition: opacity .3s; }
 #updbar.show { opacity: 1; pointer-events: auto; }
+/* deck-v10: 4 columns in landscape (11 apps), quest box at the top of the side panel */
+@media (orientation: landscape) { .tile { width: 25%; padding: 3px 2px 2px; } .tile .ic { width: 50px; height: 50px; line-height: 46px; font-size: 24px; border-radius: 13px; } .tile .lb { font-size: 10px; letter-spacing: 0; margin-top: 3px; } .tile .k { margin-left: -34px; } }
+.qbox { border: 1px solid rgba(255,143,191,.28); border-radius: 10px; padding: 4px 8px 5px; margin-bottom: 7px; background: rgba(42,6,18,.55); font-size: 12px; line-height: 1.4; }
+.qbox .l { margin: 1px 0; }
+.qh { color: #ff8fbf; letter-spacing: 1px; font-size: 11px; }
+.qt { color: #ffc2dc; cursor: pointer; }
+.qs { padding-left: 14px; font-size: 11px; }
+.qhi { font-size: 12px; }
+.qb { display: inline-block; border: 1px solid rgba(255,143,191,.5); border-radius: 8px; padding: 0 6px; margin-left: 4px; color: #ffc2dc; cursor: pointer; font-size: 11px; }
+.qb.on { background: #c8173c; color: #ffe3ee; border-color: #ff8fbf; }
