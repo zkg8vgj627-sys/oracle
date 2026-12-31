@@ -4,6 +4,7 @@
      OW.earn('pi', 5, 'ท่อง π ได้ 50 หลัก')   // ได้เหรียญ (คูณน้ำหนักของแอปให้เอง ติดเพดานรายวัน)
      OW.state()                              // ดูเหรียญ streak และน้อง
    น้ำหนัก (เอสเลือก 23 ธ.ค.): NITI มากสุด · แอปเก็บเงิน อันดับสอง · GEO//LORE · เครื่องพยากรณ์ (Doomsday) · π น้อยสุด
+   V3 (31 ธ.ค.): เหรียญและของที่ซื้อหมดอายุทุกวันตอน 3 ทุ่ม (OW.cutInfo) · หักเหรียญตอนเผลอ OW.lose(app, n, why) มีเพดานวันละ 40 และเหลือขั้นต่ำ 5 เหรียญ
    iOS 12 safe: ES5 only */
 (function (root) {
   'use strict';
@@ -50,10 +51,29 @@
   function read() {
     var w; try { w = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { w = null; }
     if (!w || typeof w !== 'object' || !w.pet) w = blank();
-    if (!w.days) w.days = {}; if (!w.inv) w.inv = {}; if (!w.decor) w.decor = []; if (!w.outfit) w.outfit = []; if (!w.log) w.log = [];
+    if (!w.days) w.days = {}; if (!w.inv) w.inv = {}; if (!w.decor) w.decor = []; if (!w.outfit) w.outfit = []; if (!w.log) w.log = []; if (!w.own) w.own = {};
     if (!w.pet.chat) w.pet.chat = [];
+    if (cut(w)) write(w);
     return w;
   }
+  /* daily cut at 21:00 (her choice, 31 Dec): coins and everything bought (food, drinks, decor, outfits) are gone,
+     Arthur stays in the castle, alone. Streak, total, chat and his HP stay. A save from before this rule starts counting from now. */
+  var CUT_H = 21;
+  function lastCut(t) {
+    var d = new Date(t), c = new Date(d.getFullYear(), d.getMonth(), d.getDate(), CUT_H, 0, 0, 0).getTime();
+    return c > t ? c - DAY : c;
+  }
+  function cut(w) {
+    var lc = lastCut(now());
+    if (!w.cut) { w.cut = lc; return true; }
+    if (lc <= w.cut) return false;
+    var had = w.coins + w.decor.length + w.outfit.length;
+    for (var k in w.inv) had += w.inv[k] || 0;
+    if (had > 0) { w.log.unshift({ t: lc, app: 'cut', n: -w.coins, why: '3 ทุ่ม เหรียญและของในปราสาทหายหมด' }); w.log = w.log.slice(0, LOG_MAX); }
+    w.coins = 0; w.inv = {}; w.decor = []; w.outfit = []; w.own = {}; w.cut = lc; w.cutLast = lc;
+    return true;
+  }
+  function cutInfo() { var n = now(), next = lastCut(n) + DAY; return { at: next, left: next - n, soon: next - n <= 3 * 3600000 }; }
   function write(w) { try { localStorage.setItem(KEY, JSON.stringify(w)); } catch (e) {} }
   /* hunger: HP drops one drop every 6 hours since the last tick; never below 0 (asleep, never dies) */
   function tick(w) {
@@ -98,6 +118,22 @@
     ks.slice(120).forEach(function (x) { delete w.days[x]; });
     write(w); if (add) notify(w); return add;
   }
+  /* coins taken back when she slips (TikTok phone, YouTube to kill time). Not a punishment: a note for future her.
+     Never more than LOSE_CAP a day, and never below KEEP coins, so one slip can't wipe the day and Arthur can still eat. */
+  var LOSE_CAP = 40, KEEP = 5;
+  function lose(app, amount, why) {
+    var w = tick(read()), k = dk(now());
+    if (!w.lost) w.lost = {};
+    var done = w.lost[k] || 0;
+    var take = Math.max(0, Math.min(Math.round(+amount || 0), LOSE_CAP - done, w.coins - KEEP));
+    if (take > 0) {
+      w.coins -= take; w.lost[k] = done + take;
+      w.log.unshift({ t: now(), app: app, n: -take, why: why || '' }); w.log = w.log.slice(0, LOG_MAX);
+    }
+    for (var x in w.lost) if (x !== k) delete w.lost[x];
+    write(w); return take;
+  }
+  function loseLeft() { var w = read(), k = dk(now()); return Math.max(0, LOSE_CAP - ((w.lost || {})[k] || 0)); }
   /* a small note at the bottom of any app when coins come in, so Arthur doesn't get forgotten.
      Pages that show Arthur themselves set window.OW_NO_TOAST = true. Several coins close together show as one note. */
   var toastT = null, toastEl = null;
@@ -125,9 +161,15 @@
     if (!it || w.coins < it.price) return false;
     w.coins -= it.price;
     w.log.unshift({ t: now(), app: 'shop', n: -it.price, why: it.icon + ' ' + it.name }); w.log = w.log.slice(0, LOG_MAX);
-    if (it.decor) { if (w.decor.indexOf(id) < 0) w.decor.push(id); else w.inv[id] = (w.inv[id] || 0) + 1; }
-    else if (it.outfit) { if (w.outfit.indexOf(id) < 0) w.outfit.push(id); }
-    else w.inv[id] = (w.inv[id] || 0) + 1;
+    /* everything can be bought again; decor and outfits keep a count (own) of how many she has */
+    if (it.decor || it.outfit) {
+      var list = it.decor ? w.decor : w.outfit, had = list.indexOf(id) > -1;
+      if (!w.own) w.own = {};
+      if (!w.own[id]) w.own[id] = had ? 1 + (it.decor ? (w.inv[id] || 0) : 0) : 0;   /* older saves: owned once, extra decor sat in inv */
+      w.own[id] += 1;
+      if (!had) list.push(id);
+    }
+    if (!(it.decor || it.outfit)) w.inv[id] = (w.inv[id] || 0) + 1;
     write(w); return true;
   }
   function use(id) {
@@ -142,8 +184,25 @@
     w.pet.last = { id: id, t: now() };
     write(w); return wish ? 'wish' : true;
   }
+  /* a surprise gift she makes up herself: her own name + emoji, she picks how Arthur feels (lasts 3 hours) */
+  var GIFT_MOODS = ['happy', 'touched', 'shy', 'party', 'cozy', 'calm', 'perky', 'tipsy', 'full', 'confused', 'spooked', 'meh'];
+  var GOOD = { happy: 1, touched: 1, shy: 1, party: 1, cozy: 1, calm: 1, perky: 1, full: 1 };
+  function gift(name, icon, m, price) {
+    var w = tick(read());
+    name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 30); icon = String(icon || '').trim().slice(0, 8) || '🎁';
+    price = Math.max(0, Math.min(200, Math.round(+price || 0)));
+    if (!name || GIFT_MOODS.indexOf(m) < 0 || w.coins < price) return false;
+    w.coins -= price;
+    w.log.unshift({ t: now(), app: 'shop', n: -price, why: '🎁 ' + icon + ' ' + name }); w.log = w.log.slice(0, LOG_MAX);
+    w.pet.fx = { k: m, until: now() + 3 * 3600000 };
+    if (GOOD[m]) w.pet.joy = Math.min(3, w.pet.joy + 1);
+    w.pet.last = { gift: name, t: now() };
+    var g = (w.gifts || []).filter(function (x) { return !(x.n === name && x.e === icon); });
+    g.unshift({ n: name, e: icon, m: m, c: price }); w.gifts = g.slice(0, 12);
+    write(w); return true;
+  }
   function setName(n, nick) { var w = read(); w.pet.name = String(n || '').slice(0, 30); if (nick) w.pet.nick = String(nick).slice(0, 20); write(w); }
-  function say(who, text) { var w = read(); w.pet.chat.push([who, text, now()]); w.pet.chat = w.pet.chat.slice(-30); write(w); }
+  function say(who, text) { var w = read(); w.pet.chat.push([who, text, now()]); w.pet.chat = w.pet.chat.slice(-20); write(w); }
   function state() { var w = tick(read()); write(w); w.streak = streak(w); w.mood = mood(w.pet, w); w.HP_MAX = HP_MAX; return w; }
   /* today's wish: something to eat or drink, picked once a day when asked */
   function wish() {
@@ -156,7 +215,26 @@
     return { item: it, got: !!w.pet.wish.got };
   }
   function set(field, val) { var w = read(); w.pet[field] = val; write(w); }
-  root.OW = { V: 2, earn: earn, buy: buy, use: use, state: state, setName: setName, say: say, wish: wish, set: set, item: function (id) { return SHOP.filter(function (s) { return s.id === id; })[0]; }, SHOP: SHOP, RATE: RATE, CAP: CAP, KEY: KEY, HP_MAX: HP_MAX, dk: dk };
+  function cutNote() {
+    if (typeof document === 'undefined' || !/\/castle\//.test(location.pathname)) return;
+    var c = cutInfo(), el = document.getElementById('ow-cut');
+    if (!c.soon) { if (el) el.style.display = 'none'; return; }
+    if (!document.body) return;
+    if (!el) {
+      el = document.createElement('div'); el.id = 'ow-cut';
+      el.style.cssText = 'position:fixed;left:50%;top:6px;z-index:9998;width:300px;margin-left:-150px;padding:7px 10px;border-radius:10px;background:#2a0612;border:1px solid #ffc878;color:#ffe3b0;font:13px/1.4 -apple-system,Thonburi,sans-serif;text-align:center;box-shadow:0 0 12px rgba(255,200,120,.4)';
+      el.onclick = function () { el.style.display = 'none'; };
+      document.body.appendChild(el);
+    }
+    var h = Math.floor(c.left / 3600000), m = Math.floor((c.left % 3600000) / 60000);
+    el.textContent = '🕘 อีก ' + (h ? h + ' ชม. ' : '') + m + ' นาที (3 ทุ่ม) เหรียญกับของในปราสาทจะหายหมด ใช้ให้อาเธอร์ก่อนนะ';
+    el.style.display = 'block';
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('load', cutNote);
+    setInterval(cutNote, 60000);
+  }
+  root.OW = { V: 3, lose: lose, loseLeft: loseLeft, cutInfo: cutInfo, LOSE_CAP: LOSE_CAP, KEEP: KEEP, earn: earn, buy: buy, use: use, gift: gift, GIFT_MOODS: GIFT_MOODS, state: state, setName: setName, say: say, wish: wish, set: set, item: function (id) { return SHOP.filter(function (s) { return s.id === id; })[0]; }, SHOP: SHOP, RATE: RATE, CAP: CAP, KEY: KEY, HP_MAX: HP_MAX, dk: dk };
 })(this);
 
 /* SAM//OS: กลับเมนูหลักด้วยคีย์บอร์ด กดปุ่ม ` (ซ้ายของเลข 1, ถ้าแป้นเป็นไทยคือ _) หรือ Esc สองทีติดกัน
